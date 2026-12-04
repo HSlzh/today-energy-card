@@ -463,7 +463,8 @@ function step(dt) {
       st.vx = dx * 3.4
       st.vy = dy * 3.4
       if (Math.abs(dx) < 2 && Math.abs(dy) < 2) {
-        st.mode = 'ground'
+        // 主动凑到任务卡前时进入探头状态；否则只是普通走动后的落地
+        st.mode = st.t < st.peekAt ? 'peek' : 'ground'
         st.vx = st.vy = 0
         st.target = null
       }
