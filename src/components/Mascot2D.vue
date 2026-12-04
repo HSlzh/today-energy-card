@@ -90,6 +90,8 @@ const CLIPS = {
   idle: { type: 'layered' },
   // 完成任务：双臂举起、开心跳起
   celebrate: { type: 'pose', src: `${MASCOT_BASE}/poses/celebrate.webp` },
+  // 凑到任务卡前探头：身体前倾、双手背在身后
+  peek: { type: 'pose', src: `${MASCOT_BASE}/poses/peek.webp` },
   // 坐姿：坐在「搞定了」按钮上沿（644×1080 同坐标系，臀部 y≈612）
   sitting: { type: 'pose', src: `${MASCOT_BASE}/poses/sitting.webp`, sit: true },
   // 接卡片：单臂前伸、掌心朝上，手里是空的，按钮会精确落到手心上
