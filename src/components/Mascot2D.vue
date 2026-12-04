@@ -35,13 +35,13 @@ const mascotAsset = (p) => (
 )
 
 const SRC = {
-  head: `${MASCOT_BASE}/layers/head.png`,
-  headClosed: `${MASCOT_BASE}/layers/head-closed.png`,   // 闭眼版头部（仅眼睛像素不同）
-  body: `${MASCOT_BASE}/layers/body.png`,
-  legL: `${MASCOT_BASE}/layers/leg-l.png`,
-  legR: `${MASCOT_BASE}/layers/leg-r.png`,
-  ghostBody: `${MASCOT_BASE}/layers/ghost-body.png`,
-  neck: `${MASCOT_BASE}/layers/neck.png`,
+  head: `${MASCOT_BASE}/layers/head.webp`,
+  headClosed: `${MASCOT_BASE}/layers/head-closed.webp`,   // 闭眼版头部（仅眼睛像素不同）
+  body: `${MASCOT_BASE}/layers/body.webp`,
+  legL: `${MASCOT_BASE}/layers/leg-l.webp`,
+  legR: `${MASCOT_BASE}/layers/leg-r.webp`,
+  ghostBody: `${MASCOT_BASE}/layers/ghost-body.webp`,
+  neck: `${MASCOT_BASE}/layers/neck.webp`,
 }
 
 // 小幽灵：独立个体。裁剪图尺寸 + 它在原画布中的中心点（用于跟随目标）
@@ -84,32 +84,27 @@ const TUNE = {
 // lifted 姿态：被提腰悬空，双臂自然下垂、双腿并拢脚尖朝下、裙摆自然垂落。
 //
 // 目前只有 idle（分层）和 lifted（单图）；以后加动作有两种写法：
-//   swing: { type: 'pose', src: MASCOT_BASE + '/poses/swing.png' }
-//   fall:  { type: 'frames', fps: 12, loop: false, frames: [MASCOT_BASE + '/poses/fall-1.png', ...] }
+//   swing: { type: 'pose', src: MASCOT_BASE + '/poses/swing.webp' }
+//   fall:  { type: 'frames', fps: 12, loop: false, frames: [MASCOT_BASE + '/poses/fall-1.webp', ...] }
 const CLIPS = {
   idle: { type: 'layered' },
   // 坐姿：坐在「搞定了」按钮上沿（644×1080 同坐标系，臀部 y≈612）
-  sitting: { type: 'pose', src: `${MASCOT_BASE}/poses/sitting.png`, sit: true },
+  sitting: { type: 'pose', src: `${MASCOT_BASE}/poses/sitting.webp`, sit: true },
   // 接卡片：单臂前伸、掌心朝上，手里是空的，按钮会精确落到手心上
-  receive: { type: 'pose', src: `${MASCOT_BASE}/poses/receive.png` },
+  receive: { type: 'pose', src: `${MASCOT_BASE}/poses/receive.webp` },
   // 恶作剧：掩嘴偷笑，眼睛弯成月牙
-  smug: { type: 'pose', src: `${MASCOT_BASE}/poses/smug.png` },
+  smug: { type: 'pose', src: `${MASCOT_BASE}/poses/smug.webp` },
   // 收卡片：手绕到身后藏起来，带点小得意
-  pocket: { type: 'pose', src: `${MASCOT_BASE}/poses/pocket.png` },
+  pocket: { type: 'pose', src: `${MASCOT_BASE}/poses/pocket.webp` },
   // 被提起：抓领口/上胸用「提领子」，抓腰腹用「托肚子」
-  lifted: { type: 'pose', src: `${MASCOT_BASE}/poses/lifted-collar.png` },
-  liftedBelly: { type: 'pose', src: `${MASCOT_BASE}/poses/lifted-cat.png` },
+  lifted: { type: 'pose', src: `${MASCOT_BASE}/poses/lifted-collar.webp` },
+  liftedBelly: { type: 'pose', src: `${MASCOT_BASE}/poses/lifted-cat.webp` },
   // 甩飞：暂时用程序动画（分层原画 + 更强倾斜/拖尾 + 速度线）
   // 以后有序列帧可改成 { type: 'frames', fps: 12, loop: false, frames: [...] }
   swing: { type: 'layered', motion: 'swing' },
 }
 
-// 目前只用原坐姿；其它坐姿图与站立比例不一致，暂不启用
-// 预加载代码内置的姿态图，避免首次切换时空白一闪
-Object.values(CLIPS).forEach((c) => {
-  if (c && c.type === 'pose' && c.src) new Image().src = c.src
-})
-new Image().src = SRC.headClosed
+// 姿态图不再首屏预加载：切换到对应动作时由浏览器按需加载，避免首屏带宽被占满
 
 const clipPlayer = createClipPlayer(CLIPS, 'idle')
 
@@ -133,8 +128,7 @@ async function loadManifest() {
         if (c.src) c.src = mascotAsset(c.src)
         if (Array.isArray(c.frames)) c.frames = c.frames.map(mascotAsset)
         CLIPS[name] = c
-        if (c.type === 'pose' && c.src) new Image().src = c.src
-        if (c.type === 'frames') (c.frames || []).forEach((s) => { new Image().src = s })
+        // 不在首屏预加载姿态/序列帧，等真正切换到该动作时再加载
       }
     }
     if (m.expressions) {
@@ -183,6 +177,8 @@ const GRAV = 2350
 const stageEl = ref(null)
 const innerEl = ref(null)
 const layersEl = ref(null)
+// 核心分层图全部就绪前隐藏角色，避免腿/身体/头分批拼出来
+const booted = ref(false)
 const poseEl = ref(null)
 const headEl = ref(null)
 const legLEl = ref(null)
@@ -355,21 +351,24 @@ function measure() {
 // ===== 命中测试（按 alpha 采样，透明处点击可穿透） =====
 function loadAlpha() {
   // 用角色分层合成命中区域（不含小幽灵，幽灵已拆成独立个体）
-  const srcs = [SRC.legL, SRC.legR, SRC.neck, SRC.body, SRC.head]
+  // 同时兼任首屏加载闸门：这些图全部就绪后才显示角色
+  const srcs = [SRC.legL, SRC.legR, SRC.neck, SRC.body, SRC.head, SRC.headClosed]
   const imgs = []
   let loaded = 0
+  const done = () => {
+    if (++loaded < srcs.length) return
+    booted.value = true
+    const c = document.createElement('canvas')
+    c.width = W
+    c.height = H
+    const g = c.getContext('2d')
+    imgs.forEach((im) => im && g.drawImage(im, 0, 0))
+    alphaData = g.getImageData(0, 0, W, H).data
+  }
   srcs.forEach((src, i) => {
     const img = new Image()
-    img.onload = () => {
-      imgs[i] = img
-      if (++loaded < srcs.length) return
-      const c = document.createElement('canvas')
-      c.width = W
-      c.height = H
-      const g = c.getContext('2d')
-      imgs.forEach((im) => im && g.drawImage(im, 0, 0))
-      alphaData = g.getImageData(0, 0, W, H).data
-    }
+    img.onload = () => { imgs[i] = img; done() }
+    img.onerror = done
     img.src = src
   })
 }
@@ -1259,15 +1258,15 @@ const bubbleText = computed(() => props.bubble)
     <svg class="p2-ghost-hole" :class="{ on: ghostTimer >= 0 }" viewBox="0 0 117 117" aria-hidden="true">
       <defs>
         <mask id="p2GhostHoleMask" maskUnits="userSpaceOnUse" x="0" y="0" width="117" height="117">
-          <image :href="MASCOT_BASE + '/layers/ghost-silhouette.png'" x="0" y="0" width="117" height="117" />
+          <image :href="MASCOT_BASE + '/layers/ghost-silhouette.webp'" x="0" y="0" width="117" height="117" />
           <text class="p2-ghost-hole-t" x="58" y="66" text-anchor="middle">{{ ghostClockText }}</text>
         </mask>
       </defs>
-      <image :href="MASCOT_BASE + '/layers/ghost-blank.png'" x="0" y="0" width="117" height="117" mask="url(#p2GhostHoleMask)" />
+      <image :href="MASCOT_BASE + '/layers/ghost-blank.webp'" x="0" y="0" width="117" height="117" mask="url(#p2GhostHoleMask)" />
       <text class="p2-ghost-hole-edge" x="58" y="66" text-anchor="middle">{{ ghostClockText }}</text>
     </svg>
   </div>
-  <div class="p2-root" aria-hidden="true">
+  <div class="p2-root" aria-hidden="true" :style="{ visibility: booted ? 'visible' : 'hidden' }">
     <div class="p2-shadow" ref="shadowEl"></div>
     <div
       class="p2-stage"

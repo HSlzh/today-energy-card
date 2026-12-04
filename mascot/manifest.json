@@ -2,7 +2,7 @@
   "clips": {},
   "expressions": {
     "pat": {
-      "src": "/mascot/expressions/pat.png",
+      "src": "/mascot/expressions/pat.webp",
       "when": "pat",
       "left": 0,
       "top": 0,
@@ -10,7 +10,7 @@
       "enabled": false
     },
     "sleep": {
-      "src": "/mascot/expressions/sleep.png",
+      "src": "/mascot/expressions/sleep.webp",
       "when": "sleep",
       "left": 0,
       "top": 0,
@@ -20,7 +20,7 @@
   },
   "fx": {
     "heart": {
-      "src": "/mascot/fx/heart.png",
+      "src": "/mascot/fx/heart.webp",
       "when": "pat",
       "left": 0,
       "top": 0,
