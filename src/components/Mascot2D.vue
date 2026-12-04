@@ -88,6 +88,8 @@ const TUNE = {
 //   fall:  { type: 'frames', fps: 12, loop: false, frames: [MASCOT_BASE + '/poses/fall-1.webp', ...] }
 const CLIPS = {
   idle: { type: 'layered' },
+  // 完成任务：双臂举起、开心跳起
+  celebrate: { type: 'pose', src: `${MASCOT_BASE}/poses/celebrate.webp` },
   // 坐姿：坐在「搞定了」按钮上沿（644×1080 同坐标系，臀部 y≈612）
   sitting: { type: 'pose', src: `${MASCOT_BASE}/poses/sitting.webp`, sit: true },
   // 接卡片：单臂前伸、掌心朝上，手里是空的，按钮会精确落到手心上
@@ -698,6 +700,7 @@ function step(dt) {
   else if (swinging) wantClip = 'swing'
   else if (st.mode === 'peek' && CLIPS.peek) wantClip = 'peek'
   else if (st.grabbed && st.part !== 'body' && CLIPS.held) wantClip = 'held'
+  else if (props.happy && CLIPS.celebrate && !st.grabbed) wantClip = 'celebrate'
   // 先伸手接住卡片，拿稳之后偷笑，再把卡片藏到身后
   else if (props.pocketed && CLIPS.pocket && !st.grabbed) wantClip = 'pocket'
   else if (props.smug && CLIPS.smug && !st.grabbed) wantClip = 'smug'
