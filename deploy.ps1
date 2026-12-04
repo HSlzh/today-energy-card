@@ -5,9 +5,9 @@
 # ============================================================
 
 $ProjectRoot = $PSScriptRoot
-# 开发版 index.html 的备份位置：部署时临时替换成构建产物，结束后按字节还原。
-# 不要在脚本里内嵌中文 HTML 再写出——PowerShell 5 会把无 BOM 的 UTF-8 脚本按 ANSI 读，中文会变乱码。
-$devIndexBackup = Join-Path $env:TEMP "energy-card-index-dev.html"
+# Backup path for the dev index.html. Keep this file ASCII-only: PowerShell 5
+# misreads UTF-8 scripts without BOM, which can garble comments and strings.
+$devIndexName = "index.dev.html"
 
 function Write-Step($n, $msg) { Write-Host "[$n/5] $msg" -ForegroundColor Green }
 
@@ -54,7 +54,8 @@ try {
 
     # 3. copy dist output to root (GitHub Pages reads from root)
     Write-Step 3 "Copying build output to root..."
-    # 先按字节备份开发版 index.html，最后原样还原，避免编码问题
+    # Back up the dev index.html byte-for-byte so it can be restored exactly.
+    $devIndexBackup = Join-Path $ProjectRoot $devIndexName
     Copy-Item -Path "index.html" -Destination $devIndexBackup -Force
     Copy-Item -Path "dist\index.html" -Destination "index.html" -Force
     if (Test-Path "assets") { Remove-Item -Path "assets" -Recurse -Force }
@@ -78,6 +79,7 @@ try {
 
     # 5. restore root index.html to dev version (local only, not committed)
     Write-Step 5 "Restoring local index.html to dev version..."
+    $devIndexBackup = Join-Path $ProjectRoot $devIndexName
     if (Test-Path $devIndexBackup) {
         Copy-Item -Path $devIndexBackup -Destination "$ProjectRoot\index.html" -Force
         Remove-Item -Path $devIndexBackup -Force -ErrorAction SilentlyContinue
