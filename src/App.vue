@@ -153,16 +153,13 @@ const playPokeShow = () => {
   showTimers.forEach(clearTimeout)
   showTimers = []
 
-  // 1. 她伸手（切到挥手图 + 跳一下）
-  mascotHappy.value = true
-  showTimers.push(setTimeout(() => { mascotHappy.value = false }, 900))
-  // 2. 标题整排抖一下
+  // 1. 标题整排轻抖一下；小幽本身不自动跳起
   titleShake.value = true
   showTimers.push(setTimeout(() => { titleShake.value = false }, 620))
-  // 3. 「今」字被戳掉
+  // 2. 「今」字被戳掉
   showTimers.push(setTimeout(() => { titleDropped.value = true }, 340))
   showTimers.push(setTimeout(() => { mascotBubble.value = '啊…把字戳掉了' }, 420))
-  // 4. 慌忙按回去
+  // 3. 慌忙按回去
   showTimers.push(setTimeout(() => { titleDropped.value = false }, 1350))
   showTimers.push(setTimeout(() => { mascotBubble.value = '装回去了，呼～' }, 1500))
   showTimers.push(setTimeout(() => { mascotBubble.value = '' }, 3800))

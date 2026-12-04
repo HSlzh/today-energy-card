@@ -90,8 +90,6 @@ const CLIPS = {
   idle: { type: 'layered' },
   // 完成任务：双臂举起、开心跳起
   celebrate: { type: 'pose', src: `${MASCOT_BASE}/poses/celebrate.webp` },
-  // 凑到任务卡前探头：身体前倾、双手背在身后
-  peek: { type: 'pose', src: `${MASCOT_BASE}/poses/peek.webp` },
   // 坐姿：坐在「搞定了」按钮上沿（644×1080 同坐标系，臀部 y≈612）
   sitting: { type: 'pose', src: `${MASCOT_BASE}/poses/sitting.webp`, sit: true },
   // 接卡片：单臂前伸、掌心朝上，手里是空的，按钮会精确落到手心上
@@ -209,7 +207,7 @@ const st = {
   grabbed: false, grab: null, part: '',
   pointer: { x: 0, y: 0, vx: 0, vy: 0, t: 0, stamp: 0 },
   pAccX: 0, pAccY: 0,
-  mode: 'ground',           // ground | air | seek | drag | peek | guard
+  mode: 'ground',           // ground | air | seek | drag | guard
   guard: null,              // 守在「搞定了」旁边时的目标点
   guardHopUntil: 0,         // 守按钮时原地弹跳的结束时间
   liftTimer: 0,             // 被提离地面累计时长
@@ -238,7 +236,7 @@ const st = {
   patUntil: 0, lastClickAt: 0, sleepAt: TUNE.sleep.idleSec, sleeping: false,
   home: { x: 0, y: 0 },
   target: null,
-  lastTouch: 0, leaveWarnAt: 0, peekAt: 0,
+  lastTouch: 0, leaveWarnAt: 0,
   dragging: false, userMoved: false, downX: 0, downY: 0,
 }
 
@@ -463,19 +461,9 @@ function step(dt) {
       st.vx = dx * 3.4
       st.vy = dy * 3.4
       if (Math.abs(dx) < 2 && Math.abs(dy) < 2) {
-        // 主动凑到任务卡前时进入探头状态；到位后再停留，而不是路上就计时
-        const isPeek = st.t < st.peekAt
-        st.mode = isPeek ? 'peek' : 'ground'
+        st.mode = 'ground'
         st.vx = st.vy = 0
         st.target = null
-        if (isPeek) {
-          later(() => {
-            if (st.grabbed || st.mode !== 'peek') return
-            st.zT = 1
-            st.target = footToCom(st.home)
-            st.mode = 'seek'
-          }, 2600)
-        }
       }
     } else {
       st.vy += GRAV * dt
@@ -710,7 +698,6 @@ function step(dt) {
   let wantClip = 'idle'
   if (st.liftedPose) wantClip = st.liftCollar ? 'lifted' : 'liftedBelly'
   else if (swinging) wantClip = 'swing'
-  else if (st.mode === 'peek' && CLIPS.peek) wantClip = 'peek'
   else if (st.grabbed && st.part !== 'body' && CLIPS.held) wantClip = 'held'
   else if (props.happy && CLIPS.celebrate && !st.grabbed) wantClip = 'celebrate'
   // 先伸手接住卡片，拿稳之后偷笑，再把卡片藏到身后
@@ -1134,50 +1121,26 @@ function onGlobalMove(e) {
   st.target = footToCom({ x: window.innerWidth - 120, y: 200 })
   st.mode = 'seek'
   later(() => {
-    if (!st.grabbed && st.mode !== 'peek') {
+    if (!st.grabbed) {
       st.target = footToCom(st.home)
       st.mode = 'seek'
     }
   }, 2600)
 }
 
-// 凑到任务卡前探头
-function peek() {
-  later(peek, 62000 + Math.random() * 38000)
-  if (!props.hasTasks || st.grabbed || document.hidden) return
-  if (st.sleeping) return
-  if (st.t - st.lastTouch < 8) return
-  const card = document.querySelector('.energy-card')
-  if (!card) return
-  const r = card.getBoundingClientRect()
-  st.zT = 1.24
-  st.target = footToCom({ x: r.left + r.width / 2, y: r.top + r.height * 0.72 })
-  st.mode = 'seek'
-  st.peekAt = st.t + 3
-  say('嗯…这件，现在做？')
-  // 兜底：若 5 秒内没能到位，也自己回家；已到位则由到位逻辑计时返回
-  later(() => {
-    if (st.grabbed || st.mode === 'peek') return
-    st.zT = 1
-    st.target = footToCom(st.home)
-    st.mode = 'seek'
-  }, 5000)
-}
-
-// 自己溜达
+// 自己溜达：只在同一高度缓慢横移，不自动跳跃、不突然放大
 function wander() {
   later(wander, 22000 + Math.random() * 16000)
-  if (st.grabbed || document.hidden || st.mode === 'peek') return
+  if (st.grabbed || document.hidden) return
   if (st.sleeping) return
   if (Math.abs(st.lean) > 0.3) return // 正在靠墙发呆，不要自己走开
   if (st.t - st.lastTouch < 7) return
   const h = st.home
   const tx = clamp(h.x + (Math.random() * 160 - 80), 90, window.innerWidth - 90)
-  const ty = h.y - Math.random() * 24
-  st.target = footToCom({ x: tx, y: ty })
+  st.target = footToCom({ x: tx, y: h.y })
   st.mode = 'seek'
   later(() => {
-    if (!st.grabbed && st.mode === 'seek' && st.t < st.peekAt) {
+    if (!st.grabbed && st.mode === 'seek') {
       st.target = footToCom(st.home)
       st.mode = 'seek'
     }
@@ -1219,10 +1182,8 @@ onMounted(() => {
   window.addEventListener('resize', onResize)
   raf = requestAnimationFrame(loop)
   later(wander, 12000)
-  later(peek, 42000)
-  // 首屏稳定后再预加载高频互动图，避免第一次触发时图片还没下载完
+  // 首屏稳定后再预加载庆祝图，避免第一次完成任务时图片还没下载完
   later(() => { if (CLIPS.celebrate?.src) new Image().src = CLIPS.celebrate.src }, 2500)
-  later(() => { if (CLIPS.peek?.src) new Image().src = CLIPS.peek.src }, 4000)
   nextTick(render)
 })
 
