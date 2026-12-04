@@ -246,11 +246,19 @@ const loadTasks = () => {
     }
   } catch (e) { tasks.value = [] }
 }
+let storageWarned = false
 const saveTasks = () => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks.value))
     localStorage.setItem(VERSION_KEY, String(DATA_VERSION))
-  } catch (e) {}
+    storageWarned = false
+  } catch (e) {
+    // 配额满 / 隐私模式写入失败：明确提示一次，避免用户以为已保存
+    if (!storageWarned) {
+      storageWarned = true
+      showToast('保存失败：浏览器存储不可用或已满，请先导出备份', null)
+    }
+  }
 }
 const loadAchievements = () => {
   try {
@@ -1082,7 +1090,12 @@ const onKeydown = (e) => {
     if (showStats.value) { showStats.value = false; return }
     if (showBadgeWall.value) { showBadgeWall.value = false; return }
     if (showSettings.value) { showSettings.value = false; return }
-    if (showAddForm.value) { showAddForm.value = false; return }
+    if (showAddForm.value) {
+      // 有未保存文字时先确认，防止 Esc 误丢草稿
+      if (newTaskText.value.trim() && !window.confirm('关闭后未保存的文字会丢失，确定关闭吗？')) return
+      showAddForm.value = false
+      return
+    }
     return
   }
   if (isTypingTarget(e.target)) return
@@ -1601,7 +1614,7 @@ const onKeydown = (e) => {
     <!-- 撤销提示条 -->
     <div v-if="toast" class="undo-toast">
       <span>{{ toast.text }}</span>
-      <button @click="undoLast">撤销</button>
+      <button v-if="toast.undo" @click="undoLast">撤销</button>
     </div>
   </div>
 </template>

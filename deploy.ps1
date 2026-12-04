@@ -5,6 +5,9 @@
 # ============================================================
 
 $ProjectRoot = $PSScriptRoot
+# 开发版 index.html 的备份位置：部署时临时替换成构建产物，结束后按字节还原。
+# 不要在脚本里内嵌中文 HTML 再写出——PowerShell 5 会把无 BOM 的 UTF-8 脚本按 ANSI 读，中文会变乱码。
+$devIndexBackup = Join-Path $env:TEMP "energy-card-index-dev.html"
 
 function Write-Step($n, $msg) { Write-Host "[$n/5] $msg" -ForegroundColor Green }
 
@@ -51,6 +54,8 @@ try {
 
     # 3. copy dist output to root (GitHub Pages reads from root)
     Write-Step 3 "Copying build output to root..."
+    # 先按字节备份开发版 index.html，最后原样还原，避免编码问题
+    Copy-Item -Path "index.html" -Destination $devIndexBackup -Force
     Copy-Item -Path "dist\index.html" -Destination "index.html" -Force
     if (Test-Path "assets") { Remove-Item -Path "assets" -Recurse -Force }
     New-Item -ItemType Directory -Force -Path "assets" | Out-Null
@@ -73,24 +78,10 @@ try {
 
     # 5. restore root index.html to dev version (local only, not committed)
     Write-Step 5 "Restoring local index.html to dev version..."
-    $devIndex = @'
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#ff8fa3" />
-    <meta name="description" content="计划通 —— 计划通了，事儿就顺了。让任务像翻一张卡片那样轻松。" />
-    <title>计划通 · 计划通了，事儿就顺了</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
-</html>
-'@
-    [System.IO.File]::WriteAllText("$ProjectRoot\index.html", $devIndex, [System.Text.UTF8Encoding]::new($false))
+    if (Test-Path $devIndexBackup) {
+        Copy-Item -Path $devIndexBackup -Destination "$ProjectRoot\index.html" -Force
+        Remove-Item -Path $devIndexBackup -Force -ErrorAction SilentlyContinue
+    }
     Write-Host "    restore OK" -ForegroundColor Green
 
     Write-Host ""
