@@ -1207,6 +1207,8 @@ onMounted(() => {
   raf = requestAnimationFrame(loop)
   later(wander, 12000)
   later(peek, 42000)
+  // 首屏稳定后再预加载庆祝图，避免第一次完成任务时图片还没下载完
+  later(() => { if (CLIPS.celebrate?.src) new Image().src = CLIPS.celebrate.src }, 2500)
   nextTick(render)
 })
 
