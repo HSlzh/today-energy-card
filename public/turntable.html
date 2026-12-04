@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>小幽 · 8 视角转面预览</title>
+<style>
+  :root {
+    --bg: #fff8f5;
+    --card: #ffffff;
+    --text: #4a3b3b;
+    --muted: #9a8787;
+    --primary: #ff8fa3;
+    --border: #f2e6e0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Microsoft YaHei", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 40px;
+    -webkit-font-smoothing: antialiased;
+  }
+  header { text-align: center; margin-bottom: 14px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; letter-spacing: 0.5px; }
+  .sub { font-size: 12.5px; color: var(--muted); }
+
+  .stage-wrap { position: relative; }
+  .stage {
+    position: relative;
+    width: min(420px, 88vw);
+    height: min(470px, 104vw);
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+  .stage:active { cursor: grabbing; }
+  .stage::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 8%;
+    width: 78%;
+    height: 62%;
+    transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(255, 173, 190, 0.30), rgba(255, 210, 220, 0) 72%);
+    filter: blur(2px);
+    pointer-events: none;
+  }
+  .stage img {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    height: 100%;
+    width: auto;
+    transform: translateX(-50%);
+    opacity: 0;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 14px 18px rgba(214, 150, 165, 0.16));
+  }
+
+  .hud {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--text);
+    white-space: nowrap;
+    backdrop-filter: blur(6px);
+  }
+
+  .controls {
+    width: min(420px, 88vw);
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 16px 12px;
+    box-shadow: 0 6px 22px rgba(255, 143, 163, 0.10);
+  }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row + .row { margin-top: 12px; }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--primary);
+    height: 4px;
+  }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    font-family: inherit;
+  }
+  .chip:hover { border-color: var(--primary); color: var(--primary); }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .switch {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .switch input { accent-color: var(--primary); }
+
+  .note {
+    width: min(420px, 88vw);
+    margin-top: 16px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--muted);
+    text-align: center;
+  }
+  .note b { color: #c0607a; font-weight: 600; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>小幽 · 8 视角转面</h1>
+    <div class="sub">拖拽 / 滚轮 / 滑块 旋转</div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="hud" id="hud">正面</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <input type="range" id="slider" min="0" max="359" value="0" step="1" />
+      <label class="switch"><input type="checkbox" id="auto" checked /> 自动旋转</label>
+    </div>
+    <div class="row">
+      <div class="chips" id="chips">
+        <button class="chip active" data-a="0">正面</button>
+        <button class="chip" data-a="90">右侧</button>
+        <button class="chip" data-a="180">背面</button>
+        <button class="chip" data-a="270">左侧</button>
+        <button class="chip" data-a="45">斜前</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">
+    这是 <b>8 张独立 AI 转面图</b>的交叉淡入，不是真 3D。<br />
+    重点看两件事：转身过程是否够顺、背面和侧面是否还像同一个人。
+  </p>
+
+<script>
+  const N = 8;
+  const STEP = 360 / N;
+  const NAMES = ["正面", "正面右侧", "右前侧", "背面右侧", "背面", "背面左侧", "左前侧", "正面左侧"];
+
+  const stage = document.getElementById("stage");
+  const hud = document.getElementById("hud");
+  const slider = document.getElementById("slider");
+  const auto = document.getElementById("auto");
+  const chips = [...document.querySelectorAll(".chip")];
+
+  const layers = [];
+  for (let i = 0; i < N; i++) {
+    const img = document.createElement("img");
+    img.src = `./mascot/turn/aligned/${String(i).padStart(2, "0")}.png`;
+    img.alt = NAMES[i];
+    stage.appendChild(img);
+    layers.push(img);
+  }
+
+  const params = new URLSearchParams(location.search);
+  let angle = parseFloat(params.get("a") || "0") || 0;
+  let dragging = false;
+  let dragX = 0;
+  let dragAngle = 0;
+  let spinning = !params.has("still");
+
+  function apply() {
+    const norm = ((angle % 360) + 360) % 360;
+    const f = norm / STEP;
+    const i = Math.floor(f) % N;
+    const j = (i + 1) % N;
+    const t = f - Math.floor(f);
+    for (let k = 0; k < N; k++) {
+      const el = layers[k];
+      if (k === i) { el.style.opacity = "1"; el.style.zIndex = "1"; }
+      else if (k === j) { el.style.opacity = String(t); el.style.zIndex = "2"; }
+      else { el.style.opacity = "0"; el.style.zIndex = "0"; }
+    }
+    hud.textContent = t > 0.45 ? `${NAMES[i]} → ${NAMES[j]}` : NAMES[i];
+    slider.value = String(Math.round(norm));
+    const nearest = Math.round(norm / 90) % 4 * 90;
+    chips.forEach((c) => c.classList.toggle("active", Number(c.dataset.a) === nearest));
+  }
+
+  slider.addEventListener("input", () => {
+    angle = Number(slider.value);
+    spinning = false;
+    auto.checked = false;
+    apply();
+  });
+
+  auto.addEventListener("change", () => { spinning = auto.checked; });
+
+  chips.forEach((c) => {
+    c.addEventListener("click", () => {
+      angle = Number(c.dataset.a);
+      spinning = false;
+      auto.checked = false;
+      apply();
+    });
+  });
+
+  stage.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    dragX = e.clientX;
+    dragAngle = angle;
+    stage.setPointerCapture(e.pointerId);
+    spinning = false;
+    auto.checked = false;
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    angle = dragAngle + (e.clientX - dragX) * 0.55;
+    apply();
+  });
+  const endDrag = () => { dragging = false; };
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+
+  stage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    angle += e.deltaY * 0.22;
+    spinning = false;
+    auto.checked = false;
+    apply();
+  }, { passive: false });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(50, now - last);
+    last = now;
+    if (spinning) {
+      angle += dt * 0.011;
+      apply();
+    }
+    requestAnimationFrame(loop);
+  }
+  apply();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

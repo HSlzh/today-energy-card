@@ -55,6 +55,9 @@ try {
     if (Test-Path "assets") { Remove-Item -Path "assets" -Recurse -Force }
     New-Item -ItemType Directory -Force -Path "assets" | Out-Null
     Copy-Item -Path "dist\assets\*" -Destination "assets\" -Force
+    # 小幽素材：Mascot2D 运行时按相对路径加载，必须一起放到仓库根目录
+    if (Test-Path "mascot") { Remove-Item -Path "mascot" -Recurse -Force }
+    Copy-Item -Path "dist\mascot" -Destination "mascot" -Recurse -Force
     Write-Host "    copy OK" -ForegroundColor Green
 
     # 4. git commit + push
@@ -77,7 +80,9 @@ try {
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Today Energy Card</title>
+    <meta name="theme-color" content="#ff8fa3" />
+    <meta name="description" content="计划通 —— 计划通了，事儿就顺了。让任务像翻一张卡片那样轻松。" />
+    <title>计划通 · 计划通了，事儿就顺了</title>
   </head>
   <body>
     <div id="app"></div>

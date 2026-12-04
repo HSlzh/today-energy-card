@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# 开发用素材与 3D 原文件：不参与线上部署，避免仓库体积过大
+mascot-raw/
+design/
+public/models/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

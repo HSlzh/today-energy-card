@@ -1,0 +1,31 @@
+{
+  "clips": {},
+  "expressions": {
+    "pat": {
+      "src": "/mascot/expressions/pat.png",
+      "when": "pat",
+      "left": 0,
+      "top": 0,
+      "width": 100,
+      "enabled": false
+    },
+    "sleep": {
+      "src": "/mascot/expressions/sleep.png",
+      "when": "sleep",
+      "left": 0,
+      "top": 0,
+      "width": 100,
+      "enabled": false
+    }
+  },
+  "fx": {
+    "heart": {
+      "src": "/mascot/fx/heart.png",
+      "when": "pat",
+      "left": 0,
+      "top": 0,
+      "width": 100,
+      "enabled": false
+    }
+  }
+}

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>小幽 · 3D 风格效果示意</title>
+<style>
+  :root {
+    --bg: #fff8f5;
+    --text: #4a3b3b;
+    --muted: #9a8787;
+    --primary: #ff8fa3;
+    --border: #f2e6e0;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 34px 20px 52px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 26px; }
+  h1 { font-size: 22px; margin: 0 0 8px; font-weight: 600; letter-spacing: 0.5px; }
+  .sub { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 8px 26px rgba(255, 143, 163, 0.10);
+    display: flex;
+    flex-direction: column;
+  }
+  .pic {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    background: #fdf9f7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .tag {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    backdrop-filter: blur(6px);
+  }
+  .tag.hot { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .body { padding: 15px 16px 16px; }
+  .name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .name span { font-size: 11.5px; color: var(--primary); font-weight: 500; margin-left: 6px; }
+  .desc { font-size: 12.5px; line-height: 1.75; color: var(--muted); }
+  .desc b { color: #bf5f78; font-weight: 600; }
+  .desc ul { margin: 8px 0 0; padding-left: 16px; }
+  .desc li { margin-bottom: 3px; }
+
+  .note {
+    margin: 22px auto 0;
+    max-width: 900px;
+    font-size: 12.5px;
+    line-height: 1.8;
+    color: var(--muted);
+    background: #fff;
+    border: 1px dashed #f0dcd6;
+    border-radius: 16px;
+    padding: 14px 18px;
+  }
+  .note b { color: #bd5b74; }
+  .note strong { color: var(--text); }
+
+  @media (max-width: 880px) {
+    .grid { grid-template-columns: 1fr; }
+    .pic { aspect-ratio: 4 / 5; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>小幽 · 3D 风格效果示意</h1>
+    <div class="sub">
+      左边是现在的原画，中间是 VRoid 路线大致能到的水平，右边是花钱定制模型 + 定制 shader 的上限。<br />
+      重点看「水彩 2D / 干净动漫 3D / 高精度游戏 3D」三者画风的差距。
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="pic">
+        <span class="tag">现在</span>
+        <img src="./mascot/ghost-04.jpg" alt="原画" />
+      </div>
+      <div class="body">
+        <div class="name">原画 · 水彩 2D</div>
+        <div class="desc">
+          <ul>
+            <li>画风最保真，软水彩 + 细线</li>
+            <li>只有正面，不能真转身</li>
+            <li>动作只能靠拆层或换图</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="pic">
+        <span class="tag hot">VRoid 大致能到</span>
+        <img src="./concept/vroid.jpg" alt="VRoid 风格示意" />
+      </div>
+      <div class="body">
+        <div class="name">VRoid + 卡通渲染 <span>零建模可做</span></div>
+        <div class="desc">
+          <ul>
+            <li><b>真 3D</b>：正面/侧面/背面、转身、跳跃都成立</li>
+            <li>干净赛璐璐色块 + 描边，动漫感够</li>
+            <li>模型精度一般，女仆装/乱发需找配件或贴图近似</li>
+            <li>不是原画水彩，也到不了原神级</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="pic">
+        <span class="tag">需定制</span>
+        <img src="./concept/genshin.jpg" alt="高精度 3D 示意" />
+      </div>
+      <div class="body">
+        <div class="name">定制模型 + 定制 shader</div>
+        <div class="desc">
+          <ul>
+            <li>最接近「原神那种」精细动漫 3D</li>
+            <li>发丝、蕾丝、边缘光、阴影层次都能做</li>
+            <li>需要建模师与定制渲染，成本高</li>
+            <li>依然不是原画水彩，而是 3D 化的她</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">
+    <strong>说明：</strong>三张图都是 <b>AI 概念图</b>，只用于比较画风方向，<b>不是真实的 3D 渲染结果</b>。
+    VRoid 的实际效果取决于你捏的模型精度、衣服配件和贴图；中间那张代表「做得不错时的大致观感」，不是自动生成就能达到。
+  </p>
+</div>
+</body>
+</html>
