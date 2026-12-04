@@ -463,10 +463,19 @@ function step(dt) {
       st.vx = dx * 3.4
       st.vy = dy * 3.4
       if (Math.abs(dx) < 2 && Math.abs(dy) < 2) {
-        // 主动凑到任务卡前时进入探头状态；否则只是普通走动后的落地
-        st.mode = st.t < st.peekAt ? 'peek' : 'ground'
+        // 主动凑到任务卡前时进入探头状态；到位后再停留，而不是路上就计时
+        const isPeek = st.t < st.peekAt
+        st.mode = isPeek ? 'peek' : 'ground'
         st.vx = st.vy = 0
         st.target = null
+        if (isPeek) {
+          later(() => {
+            if (st.grabbed || st.mode !== 'peek') return
+            st.zT = 1
+            st.target = footToCom(st.home)
+            st.mode = 'seek'
+          }, 2600)
+        }
       }
     } else {
       st.vy += GRAV * dt
@@ -1146,12 +1155,13 @@ function peek() {
   st.mode = 'seek'
   st.peekAt = st.t + 3
   say('嗯…这件，现在做？')
+  // 兜底：若 5 秒内没能到位，也自己回家；已到位则由到位逻辑计时返回
   later(() => {
-    if (st.grabbed) return
+    if (st.grabbed || st.mode === 'peek') return
     st.zT = 1
     st.target = footToCom(st.home)
     st.mode = 'seek'
-  }, 2600)
+  }, 5000)
 }
 
 // 自己溜达
