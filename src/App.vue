@@ -59,7 +59,14 @@ const CAPABILITIES = [
   { key: 'mischief',    icon: 'ghost',    name: '小幽的恶作剧', desc: '偶尔抢走「先放放」，让你多想一秒' },
 ]
 
-const DEFAULT_SETTINGS = { theme: 'paper', timer: false, sortControl: false, dueDate: false, dueReminder: false, pomodoro: false, pomodoroFocus: 25, pomodoroBreak: 5, stats: false, mischief: true }
+const DEFAULT_SETTINGS = { theme: 'paper', timer: false, sortControl: false, dueDate: false, dueDateKeep: [], dueReminder: false, pomodoro: false, pomodoroFocus: 25, pomodoroBreak: 5, stats: false, mischief: true }
+
+// 番茄常用组合（点一下就换，不用自己算）
+const POMO_PRESETS = [
+  { label: '25 + 5', focus: 25, rest: 5 },
+  { label: '45 + 10', focus: 45, rest: 10 },
+  { label: '50 + 10', focus: 50, rest: 10 },
+]
 
 // ===== 排序模式 =====
 const SORT_MODES = [
@@ -218,6 +225,20 @@ watch(
 const settings = ref({ ...DEFAULT_SETTINGS })
 const showSettings = ref(false)
 
+// 关闭「截止日期」时：询问哪些任务保留（只列已经在用的）
+const dueKeepPrompt = ref(null)
+const dueKeepSelected = ref([])
+const confirmDueKeepOff = () => {
+  settings.value.dueDate = false
+  settings.value.dueDateKeep = [...dueKeepSelected.value]
+  dueKeepPrompt.value = null
+  dueKeepSelected.value = []
+}
+const cancelDueKeepOff = () => {
+  dueKeepPrompt.value = null
+  dueKeepSelected.value = []
+}
+
 // 云同步
 const cloud = ref({ url: '', user: '', pass: '', auto: false, lastSyncAt: 0 })
 const cloudBusy = ref(false)
@@ -244,6 +265,8 @@ const draftTagInput = ref('')
 const draftSubInput = ref('')
 const draftDue = ref('')
 const draftStart = ref('')
+const showDetailAdd = ref(false)   // 「添加功能」图标面板
+const draftKeepDue = ref(false)    // 总开关关着时，这个任务是否单独启用截止日
 
 // 徽章墙
 const showBadgeWall = ref(false)
@@ -300,6 +323,7 @@ const MODULES = [
   { key: 'deadline', icon: 'calendar', name: '截止日' },
   { key: 'note',     icon: 'note',     name: '备注' },
   { key: 'tags',     icon: 'tag',      name: '标签' },
+  { key: 'repeat',   icon: 'repeat',   name: '重复' },
 ]
 const MODULE_KEYS = MODULES.map(m => m.key)
 // 老数据没有 modules 字段：按已有内容推断它装了哪些模块
@@ -309,6 +333,7 @@ const inferModules = (t) => {
   if (t.dueDate) list.push('deadline')
   if (t.note) list.push('note')
   if ((t.tags || []).length) list.push('tags')
+  if (t.repeat && t.repeat !== 'none') list.push('repeat')
   return list
 }
 
@@ -395,7 +420,14 @@ const saveAchievements = () => {
 const loadSettings = () => {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY)
-    if (raw) settings.value = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) }
+    if (raw) {
+      settings.value = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) }
+      // 修正历史脏数据：曾被清空成 1 分钟的番茄，恢复成标准时长
+      const f = Number(settings.value.pomodoroFocus)
+      settings.value.pomodoroFocus = Number.isFinite(f) && f >= 5 ? Math.min(180, Math.round(f)) : 25
+      const b = Number(settings.value.pomodoroBreak)
+      settings.value.pomodoroBreak = Number.isFinite(b) && b >= 2 ? Math.min(60, Math.round(b)) : 5
+    }
   } catch (e) {}
 }
 const saveSettings = () => {
@@ -1035,6 +1067,26 @@ const toggleWeekday = (i) => {
 
 // ===== 能力开关 =====
 const toggleCapability = (key) => {
+  // 截止日期有单任务安装，关闭时先问哪些任务要保留
+  if (key === 'dueDate') {
+    if (settings.value.dueDate) {
+      const used = tasks.value.filter(t => {
+        const mods = Array.isArray(t.modules) ? t.modules : inferModules(t)
+        return mods.includes('deadline')
+      })
+      if (used.length) {
+        dueKeepPrompt.value = used
+        dueKeepSelected.value = []
+        return
+      }
+      settings.value.dueDate = false
+      settings.value.dueDateKeep = []
+      return
+    }
+    settings.value.dueDate = true
+    settings.value.dueDateKeep = []
+    return
+  }
   settings.value[key] = !settings.value[key]
   if (key === 'timer' && !settings.value.timer) stopTimer(true)
   if (key === 'sortControl' && !settings.value.sortControl) sortMode.value = 'mood'
@@ -1179,10 +1231,15 @@ const stopTimer = (save = true) => {
   pomoMode.value = 'idle'
   pomoSecondsLeft.value = 0
 }
-// 番茄时长输入钳制：最小 1 分钟、取整、非法值回退默认
+// 番茄时长输入钳制：专注最少 5 分钟，休息最少 1 分钟，空值回退默认
 const clampPomo = (key, def) => {
   const v = Math.round(Number(settings.value[key]))
-  settings.value[key] = Number.isFinite(v) ? Math.max(1, v) : def
+  const min = key === 'pomodoroFocus' ? 5 : 1
+  settings.value[key] = Number.isFinite(v) && v >= min ? Math.min(180, v) : def
+}
+const applyPomoPreset = (preset) => {
+  settings.value.pomodoroFocus = preset.focus
+  settings.value.pomodoroBreak = preset.rest
 }
 
 // 关闭/刷新页面前，把正在计时的时长先落盘，避免丢专注记录
@@ -1362,14 +1419,39 @@ const toggleSubtask = (taskId, subId) => {
   }
 }
 
-// ===== 卡片上快捷装卸模块（只影响这张任务，不动数据） =====
-const toggleTaskModule = (taskId, key) => {
+// ===== 卡片上添加单个任务的模块（只影响这张任务） =====
+const installTaskModule = (taskId, key) => {
   const t = tasks.value.find(x => x.id === taskId)
   if (!t) return
   if (!Array.isArray(t.modules)) t.modules = inferModules(t)
-  const i = t.modules.indexOf(key)
-  if (i >= 0) t.modules.splice(i, 1)
-  else t.modules.push(key)
+  if (!t.modules.includes(key)) t.modules.push(key)
+  // 总开关关着时，单任务也能用自己的截止日
+  if (key === 'deadline' && !settings.value.dueDate) {
+    const keep = new Set(settings.value.dueDateKeep || [])
+    keep.add(t.id)
+    settings.value.dueDateKeep = [...keep]
+  }
+  saveTasks()
+}
+
+// ===== 卡片快捷编辑保存：按改动的字段自动装上对应模块 =====
+const quickUpdateTask = (taskId, patch) => {
+  const t = tasks.value.find(x => x.id === taskId)
+  if (!t) return
+  if (!Array.isArray(t.modules)) t.modules = inferModules(t)
+  Object.assign(t, patch)
+  const ensure = (key, on) => {
+    if (on && !t.modules.includes(key)) t.modules.push(key)
+  }
+  if ('dueDate' in patch) ensure('deadline', !!patch.dueDate)
+  if ('note' in patch) ensure('note', !!patch.note)
+  if ('tags' in patch) ensure('tags', (patch.tags || []).length > 0)
+  if ('subtasks' in patch) ensure('subtasks', (patch.subtasks || []).length > 0)
+  if ('dueDate' in patch && patch.dueDate && !settings.value.dueDate) {
+    const keep = new Set(settings.value.dueDateKeep || [])
+    keep.add(t.id)
+    settings.value.dueDateKeep = [...keep]
+  }
   saveTasks()
 }
 
@@ -1402,6 +1484,8 @@ const openDetail = (task) => {
   draftSubInput.value = ''
   draftDue.value = tsToDateInput(task.dueDate)
   draftStart.value = tsToDateInput(task.startDate)
+  showDetailAdd.value = false
+  draftKeepDue.value = (settings.value.dueDateKeep || []).includes(task.id)
 }
 const closeDetail = () => {
   detailTask.value = null
@@ -1409,6 +1493,8 @@ const closeDetail = () => {
   draftSubInput.value = ''
   draftDue.value = ''
   draftStart.value = ''
+  showDetailAdd.value = false
+  draftKeepDue.value = false
 }
 const setDraftMood = (key) => {
   if (!detailTask.value) return
@@ -1429,25 +1515,30 @@ const removeDraftTag = (tag) => {
   if (!detailTask.value) return
   detailTask.value.tags = detailTask.value.tags.filter(t => t !== tag)
 }
-// ===== 单任务模块装配（点选装卸） =====
+// ===== 单任务模块装配（按需添加，不一股脑铺开） =====
+const draftModuleVisible = (key) => {
+  if (!detailTask.value) return false
+  const mods = detailTask.value.modules || []
+  if (!mods.includes(key)) return false
+  if (key === 'deadline') return !!settings.value.dueDate || draftKeepDue.value
+  return true
+}
+const addableDraftModules = computed(() => MODULES.filter(m => !draftModuleVisible(m.key)))
+
 const addDraftModule = (key) => {
   if (!detailTask.value) return
   if (!Array.isArray(detailTask.value.modules)) detailTask.value.modules = []
   if (!detailTask.value.modules.includes(key)) detailTask.value.modules.push(key)
+  if (key === 'deadline' && !settings.value.dueDate) draftKeepDue.value = true
+}
+const addDraftFeature = (key) => {
+  addDraftModule(key)
+  showDetailAdd.value = false
 }
 const removeDraftModule = (key) => {
   if (!detailTask.value || !Array.isArray(detailTask.value.modules)) return
   detailTask.value.modules = detailTask.value.modules.filter(k => k !== key)
-}
-const toggleDraftModule = (key) => {
-  if (!detailTask.value) return
-  if (!Array.isArray(detailTask.value.modules)) detailTask.value.modules = []
-  if (detailTask.value.modules.includes(key)) removeDraftModule(key)
-  else addDraftModule(key)
-}
-const setAllDraftModules = (on) => {
-  if (!detailTask.value) return
-  detailTask.value.modules = on ? MODULE_KEYS.slice() : []
+  if (key === 'deadline') draftKeepDue.value = false
 }
 const addDraftSub = () => {
   const v = draftSubInput.value.trim()
@@ -1487,6 +1578,14 @@ const saveDetail = () => {
       someday: !!detailTask.value.someday,
       modules: Array.isArray(detailTask.value.modules) ? [...detailTask.value.modules] : [],
     })
+    // 总开关关着时，记住这个任务是否单独启用截止日
+    if (!settings.value.dueDate) {
+      const keep = new Set(settings.value.dueDateKeep || [])
+      const hasDeadline = (detailTask.value.modules || []).includes('deadline')
+      if (hasDeadline && draftKeepDue.value) keep.add(t.id)
+      if (!hasDeadline) keep.delete(t.id)
+      settings.value.dueDateKeep = [...keep]
+    }
   }
   closeDetail()
 }
@@ -2123,8 +2222,9 @@ const onKeydown = (e) => {
           :subtask-pct="subtaskPct"
           @open-detail="openDetail"
           @subtask-toggle="toggleSubtask"
-          @toggle-module="toggleTaskModule"
+          @add-module="installTaskModule"
           @reorder-module="reorderTaskModules"
+          @quick-update="quickUpdateTask"
         />
 
         <!-- 计时器：独立组件，避免每秒整页重渲染 -->
@@ -2246,7 +2346,7 @@ const onKeydown = (e) => {
             <span v-if="task.subtasks && task.subtasks.length" class="task-chip"><LineIcon name="check" :size="11" /> {{ subtaskDone(task) }}/{{ task.subtasks.length }}</span>
             <span v-if="task.tags && task.tags.length" class="task-chip">#{{ task.tags.join(' #') }}</span>
             <span v-if="task.repeat && task.repeat !== 'none'" class="task-chip"><LineIcon name="repeat" :size="11" /> {{ repeatLabel(task.repeat, task.repeatWeekdays) }}</span>
-            <span v-if="settings.dueDate && task.dueDate" class="task-due" :class="dueClass(task.dueDate)"><LineIcon name="calendar" :size="11" /> {{ formatDue(task.dueDate) }}</span>
+            <span v-if="task.dueDate && (settings.dueDate || (settings.dueDateKeep || []).includes(task.id))" class="task-due" :class="dueClass(task.dueDate)"><LineIcon name="calendar" :size="11" /> {{ formatDue(task.dueDate) }}</span>
             <span v-if="settings.timer && task.focusSeconds" class="task-focus"><LineIcon name="clock" :size="11" /> {{ formatFocus(task.focusSeconds) }}</span>
           </div>
         </div>
@@ -2366,8 +2466,9 @@ const onKeydown = (e) => {
               :subtask-pct="subtaskPct"
               @open-detail="openDetail"
               @subtask-toggle="toggleSubtask"
-              @toggle-module="toggleTaskModule"
+              @add-module="installTaskModule"
               @reorder-module="reorderTaskModules"
+              @quick-update="quickUpdateTask"
             />
           </div>
 
@@ -2455,22 +2556,6 @@ const onKeydown = (e) => {
         <label class="field-label">写的是什么</label>
         <input class="field-input" v-model="detailTask.text" />
 
-        <!-- 给这件事装模块 -->
-        <label class="field-label">给这件事装模块</label>
-        <div class="module-picker">
-          <button
-            v-for="m in MODULES"
-            :key="m.key"
-            class="module-chip"
-            :class="{ on: (detailTask.modules || []).includes(m.key) }"
-            @click="toggleDraftModule(m.key)"
-          >
-            <LineIcon :name="m.icon" :size="14" />{{ m.name }}
-          </button>
-          <button class="module-chip all" @click="setAllDraftModules(true)">全装</button>
-          <button class="module-chip all" @click="setAllDraftModules(false)">全卸</button>
-        </div>
-
         <!-- 心情 -->
         <label class="field-label">现在的心情</label>
         <div class="mood-picker detail-mood">
@@ -2500,75 +2585,119 @@ const onKeydown = (e) => {
           >{{ st }}</button>
         </div>
 
-        <!-- 备注 -->
-        <label class="field-label">备注</label>
-        <textarea class="field-textarea" v-model="detailTask.note" rows="2" placeholder="补充点细节，比如在哪做、需要准备什么…" @input="detailTask.note && addDraftModule('note')"></textarea>
-
-        <!-- 标签 -->
-        <label class="field-label">标签</label>
-        <div class="tag-row">
-          <input
-            class="field-input tag-input"
-            v-model="draftTagInput"
-            placeholder="输入后回车添加，如：高数"
-            @keydown.enter.prevent="addDraftTag"
-          />
-          <button class="mini-add" @click="addDraftTag">+</button>
-        </div>
-        <div v-if="detailTask.tags.length" class="tag-list">
-          <span v-for="tag in detailTask.tags" :key="tag" class="tag-pill">
-            #{{ tag }}
-            <button class="tag-x" @click="removeDraftTag(tag)"><LineIcon name="close" :size="11" /></button>
-          </span>
-        </div>
-
-        <!-- 子任务 -->
-        <label class="field-label">拆成小步骤</label>
-        <div class="tag-row">
-          <input
-            class="field-input tag-input"
-            v-model="draftSubInput"
-            placeholder="输入一步，回车添加"
-            @keydown.enter.prevent="addDraftSub"
-          />
-          <button class="mini-add" @click="addDraftSub">+</button>
-        </div>
-        <div v-if="detailTask.subtasks.length" class="draft-subs">
-          <div v-for="s in detailTask.subtasks" :key="s.id" class="draft-sub-row">
-            <span class="subtask-check" :class="{ done: s.done }" @click="toggleDraftSub(s.id)"><LineIcon v-if="s.done" name="check" :size="11" /></span>
-            <span class="subtask-text" :class="{ done: s.done }">{{ s.text }}</span>
-            <button class="draft-sub-x" @click="removeDraftSub(s.id)"><LineIcon name="close" :size="11" /></button>
+        <!-- 已装功能：只显示这个任务装了的 -->
+        <template v-if="draftModuleVisible('subtasks')">
+          <div class="field-label-row">
+            <span class="field-label">拆成小步骤</span>
+            <button class="module-remove" @click="removeDraftModule('subtasks')">卸下</button>
           </div>
-        </div>
-
-        <!-- 截止日期 -->
-        <template v-if="settings.dueDate">
-          <label class="field-label">计划开始（可选）</label>
-          <input class="field-input" type="date" v-model="draftStart" />
-          <p class="settings-hint">到这一天才会出现在今天的卡片里；不填就一直在</p>
-          <label class="field-label">截止日期</label>
-          <input class="field-input" type="date" v-model="draftDue" @change="draftDue && addDraftModule('deadline')" />
+          <div class="tag-row">
+            <input
+              class="field-input tag-input"
+              v-model="draftSubInput"
+              placeholder="输入一步，回车添加"
+              @keydown.enter.prevent="addDraftSub"
+            />
+            <button class="mini-add" @click="addDraftSub">+</button>
+          </div>
+          <div v-if="detailTask.subtasks.length" class="draft-subs">
+            <div v-for="s in detailTask.subtasks" :key="s.id" class="draft-sub-row">
+              <span class="subtask-check" :class="{ done: s.done }" @click="toggleDraftSub(s.id)"><LineIcon v-if="s.done" name="check" :size="11" /></span>
+              <span class="subtask-text" :class="{ done: s.done }">{{ s.text }}</span>
+              <button class="draft-sub-x" @click="removeDraftSub(s.id)"><LineIcon name="close" :size="11" /></button>
+            </div>
+          </div>
         </template>
 
-        <!-- 重复 -->
-        <label class="field-label">要不要重复</label>
-        <div class="repeat-row">
+        <template v-if="draftModuleVisible('deadline')">
+          <div class="field-label-row">
+            <span class="field-label">截止日期</span>
+            <button class="module-remove" @click="removeDraftModule('deadline')">卸下</button>
+          </div>
+          <label class="field-label field-label-sub">计划开始（可选）</label>
+          <input class="field-input" type="date" v-model="draftStart" />
+          <p class="settings-hint">到这一天才会出现在今天的卡片里；不填就一直在</p>
+          <label class="field-label field-label-sub">截止日期</label>
+          <input class="field-input" type="date" v-model="draftDue" />
+        </template>
+
+        <template v-if="draftModuleVisible('note')">
+          <div class="field-label-row">
+            <span class="field-label">备注</span>
+            <button class="module-remove" @click="removeDraftModule('note')">卸下</button>
+          </div>
+          <textarea class="field-textarea" v-model="detailTask.note" rows="2" placeholder="补充点细节，比如在哪做、需要准备什么…"></textarea>
+        </template>
+
+        <template v-if="draftModuleVisible('tags')">
+          <div class="field-label-row">
+            <span class="field-label">标签</span>
+            <button class="module-remove" @click="removeDraftModule('tags')">卸下</button>
+          </div>
+          <div class="tag-row">
+            <input
+              class="field-input tag-input"
+              v-model="draftTagInput"
+              placeholder="输入后回车添加，如：高数"
+              @keydown.enter.prevent="addDraftTag"
+            />
+            <button class="mini-add" @click="addDraftTag">+</button>
+          </div>
+          <div v-if="detailTask.tags.length" class="tag-list">
+            <span v-for="tag in detailTask.tags" :key="tag" class="tag-pill">
+              #{{ tag }}
+              <button class="tag-x" @click="removeDraftTag(tag)"><LineIcon name="close" :size="11" /></button>
+            </span>
+          </div>
+        </template>
+
+        <template v-if="draftModuleVisible('repeat')">
+          <div class="field-label-row">
+            <span class="field-label">要不要重复</span>
+            <button class="module-remove" @click="removeDraftModule('repeat')">卸下</button>
+          </div>
+          <div class="repeat-row">
+            <button
+              v-for="r in REPEAT_OPTIONS"
+              :key="r.key"
+              class="repeat-btn"
+              :class="{ active: detailTask.repeat === r.key }"
+              @click="selectRepeat(r.key)"
+            >{{ r.label }}</button>
+          </div>
+          <div v-if="detailTask.repeat === 'customWeek'" class="weekday-row">
+            <button
+              v-for="(d, i) in WEEKDAY_SHORT"
+              :key="i"
+              class="weekday-btn"
+              :class="{ active: (detailTask.repeatWeekdays || []).includes(i) }"
+              @click="toggleWeekday(i)"
+            >{{ d }}</button>
+          </div>
+        </template>
+
+        <!-- 添加功能：点开后所有能装的功能图标都在这里 -->
+        <div class="feature-add-wrap">
           <button
-            v-for="r in REPEAT_OPTIONS"
-            :key="r.key"
-            class="repeat-btn"
-            :class="{ active: detailTask.repeat === r.key }"
-            @click="selectRepeat(r.key)"
-          >{{ r.label }}</button>
-        </div>
-        <div v-if="detailTask.repeat === 'customWeek'" class="weekday-row">
-          <button
-            v-for="(d, i) in WEEKDAY_SHORT"
-            :key="i"
-            class="weekday-btn"
-            :class="{ active: (detailTask.repeatWeekdays || []).includes(i) }"
-            @click="toggleWeekday(i)"
-          >{{ d }}</button>
+            v-if="addableDraftModules.length"
+            class="feature-add-btn"
+            @click="showDetailAdd = !showDetailAdd"
+          >
+            <span class="slot-plus">+</span> 添加功能
+          </button>
+          <div v-if="showDetailAdd && addableDraftModules.length" class="feature-add-grid">
+            <button
+              v-for="m in addableDraftModules"
+              :key="m.key"
+              class="feature-add-item"
+              @click="addDraftFeature(m.key)"
+            >
+              <LineIcon :name="m.icon" :size="18" />
+              <span>{{ m.name }}</span>
+            </button>
+          </div>
+          <p v-if="!addableDraftModules.length" class="settings-hint">这个任务的功能都装上了。</p>
+          <p v-else-if="!settings.dueDate" class="settings-hint">总开关关着也可以单独装；只对这件事生效。</p>
         </div>
 
         <!-- 以后再说 -->
@@ -2742,10 +2871,20 @@ const onKeydown = (e) => {
 
         <!-- 番茄时长配置（仅番茄模式开启时显示） -->
         <div v-if="settings.pomodoro" class="pomo-config">
-          <div class="pomo-config-title"><LineIcon name="tomato" :size="15" /> 番茄时长</div>
+          <div class="pomo-config-title"><LineIcon name="tomato" :size="15" /> 番茄怎么用</div>
+          <p class="pomo-config-hint">专注一段、休息一段，每完成一个专注就记 1 个番茄。默认 25 分钟专注 + 5 分钟休息，也可以直接用下面的常用组合。</p>
+          <div class="pomo-presets">
+            <button
+              v-for="p in POMO_PRESETS"
+              :key="p.label"
+              class="pomo-preset"
+              :class="{ active: settings.pomodoroFocus === p.focus && settings.pomodoroBreak === p.rest }"
+              @click="applyPomoPreset(p)"
+            >{{ p.label }}</button>
+          </div>
           <div class="pomo-config-row">
             <label>专注
-              <input type="number" min="1" v-model.number="settings.pomodoroFocus" @change="clampPomo('pomodoroFocus', 25)" />
+              <input type="number" min="5" v-model.number="settings.pomodoroFocus" @change="clampPomo('pomodoroFocus', 25)" />
               分
             </label>
             <label>休息
@@ -2825,7 +2964,27 @@ const onKeydown = (e) => {
       </div>
     </div>
 
-    <!-- 完成奖励动画 + 夸奖语 -->
+    <!-- ===== 关闭「截止日期」：询问哪些任务保留 ===== -->
+    <div v-if="dueKeepPrompt" class="settings-overlay" @click.self="cancelDueKeepOff">
+      <div class="settings-sheet due-keep-sheet">
+        <div class="settings-header">
+          <h2><LineIcon name="calendar" :size="17" /> 关闭「截止日期」</h2>
+          <button class="sheet-close" @click="cancelDueKeepOff"><LineIcon name="close" :size="15" /></button>
+        </div>
+        <p class="settings-hint">这些任务已经在用截止日。勾选要保留的，其余任务会隐藏截止日（数据不会删除，重新打开总开关还会回来）。</p>
+        <label v-for="t in dueKeepPrompt" :key="t.id" class="due-keep-row">
+          <input type="checkbox" :value="t.id" v-model="dueKeepSelected" />
+          <span class="due-keep-text">{{ t.text }}</span>
+          <span v-if="t.dueDate" class="due-keep-date">{{ formatDue(t.dueDate) }}</span>
+        </label>
+        <div class="form-actions">
+          <button class="btn-cancel" @click="cancelDueKeepOff">取消</button>
+          <button class="btn-add" @click="confirmDueKeepOff">确认关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 完成奖励动画 + 夸奖语 ===== -->
     <div v-if="showCelebration" class="celebration-overlay">
       <span
         v-for="e in floatingEmojis"

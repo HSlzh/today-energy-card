@@ -35,8 +35,17 @@ const api = inject('focusTimerApi')
       </button>
       <button class="timer-btn stop" @click="api.stop()">⏹ 结束</button>
     </template>
-    <button v-else class="btn-timer" @click="api.start(props.task.id)">
-      {{ props.settings.pomodoro ? '🍅 开始番茄' : '⏱ 开始专注' }}
-    </button>
+    <div v-else class="timer-start">
+      <button
+        class="btn-timer"
+        :title="props.settings.pomodoro ? `专注 ${props.settings.pomodoroFocus} 分钟 + 休息 ${props.settings.pomodoroBreak} 分钟` : '开始计时'"
+        @click="api.start(props.task.id)"
+      >
+        {{ props.settings.pomodoro ? '🍅 开始番茄' : '⏱ 开始专注' }}
+      </button>
+      <p v-if="props.settings.pomodoro" class="pomo-start-hint">
+        专注 {{ props.settings.pomodoroFocus }} 分钟 · 休息 {{ props.settings.pomodoroBreak }} 分钟 · 完成一个记 1 个番茄
+      </p>
+    </div>
   </div>
 </template>

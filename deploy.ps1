@@ -75,8 +75,8 @@ try {
     # 4. git commit + push
     Write-Step 4 "Committing and pushing to GitHub..."
     $now = Get-Date -Format "yyyy-MM-dd HH:mm"
-    # Stage only deploy outputs. Never `git add -A`: local art/process files must stay out.
-    $code = Run-Git "add -A -- index.html assets mascot sw.js manifest.webmanifest favicon.svg icons deploy.ps1"
+    # Stage only deploy outputs + source. Never `git add -A`: local art/process files must stay out.
+    $code = Run-Git "add -A -- index.html assets mascot sw.js manifest.webmanifest favicon.svg icons src deploy.ps1"
     if ($code -ne 0) { throw "git add failed (exit $code)" }
     $code = Run-Git "commit -m `"deploy: auto deploy $now`" --allow-empty"
     if ($code -ne 0) { throw "git commit failed (exit $code)" }

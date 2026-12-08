@@ -299,6 +299,36 @@
   border-color: var(--border);
 }
 
+/* 番茄常用组合：点一下就换 */
+.pomo-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 9px 0 4px;
+}
+
+.pomo-preset {
+  padding: 4px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-light);
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.pomo-preset:hover,
+.pomo-preset.active {
+  border-color: var(--primary);
+  background: var(--card-bg);
+  color: var(--primary-ink);
+}
+
+:root[data-app-theme="night"] .pomo-preset.active {
+  color: var(--primary);
+}
+
 .cap-switch {
   background: var(--border);
 }
@@ -475,6 +505,398 @@
   opacity: .35;
   cursor: grabbing;
 }
+
+.card-module-btn.editing {
+  opacity: 1;
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+/* ===== 卡片内快捷编辑：点模块按钮就地设置 ===== */
+.card-quick-edit {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.card-quick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.card-quick-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.card-quick-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-light);
+  cursor: pointer;
+}
+
+.card-quick-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 8px;
+  padding: 5px 8px;
+  border-radius: 2px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-size: 11.5px;
+}
+
+.card-quick-edit .field-input,
+.card-quick-edit .field-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border-width: 1px;
+  border-radius: 2px;
+  font-size: 12.5px;
+}
+
+.card-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.card-quick-chips button {
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text-light);
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.card-quick-chips button:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.card-quick-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.card-quick-actions button {
+  padding: 5px 13px;
+  border-radius: 2px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.quick-cancel {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-light);
+}
+
+.quick-save {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: var(--btn-text);
+}
+
+.card-quick-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.card-quick-tags .card-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 2px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.quick-tag-x,
+.quick-sub-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: .7;
+}
+
+.quick-tag-x:hover,
+.quick-sub-x:hover { opacity: 1; }
+
+.card-quick-inline {
+  display: flex;
+  gap: 6px;
+}
+
+.card-quick-inline .field-input { flex: 1; }
+
+.quick-add {
+  width: 32px;
+  flex-shrink: 0;
+  border: 1px solid var(--primary);
+  border-radius: 2px;
+  background: var(--primary);
+  color: var(--btn-text);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.card-quick-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.card-quick-sub:last-of-type { border-bottom: none; }
+
+.card-quick-sub .subtask-check {
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--btn-text);
+  font-size: 10px;
+}
+
+.card-quick-sub .subtask-check.done {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.card-quick-sub .subtask-text {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.card-quick-sub .subtask-text.done {
+  color: var(--text-light);
+  text-decoration: line-through;
+}
+
+.card-quick-empty {
+  margin: 2px 0 8px;
+  font-size: 11.5px;
+  color: var(--text-light);
+}
+
+/* ===== 卡片「添加功能」：一个入口 + 图标面板 ===== */
+.card-module-btn.add {
+  border-style: dashed;
+  color: var(--text-light);
+}
+
+.card-module-btn.add:hover,
+.card-module-btn.add.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  opacity: 1;
+}
+
+.card-module-btn.add .slot-plus {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--primary);
+  opacity: .7;
+}
+
+.card-add-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.card-add-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.card-add-item:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+/* ===== 详情面板：模块小标题 + 卸下 + 添加功能图标墙 ===== */
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 7px;
+}
+
+.field-label-row .field-label {
+  margin: 0;
+}
+
+.field-label-sub {
+  margin-top: 10px;
+}
+
+.module-remove {
+  padding: 2px 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-light);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  opacity: .7;
+}
+
+.module-remove:hover {
+  opacity: 1;
+  color: #c0392b;
+}
+
+.feature-add-wrap {
+  margin-top: 18px;
+}
+
+.feature-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-light);
+  font-size: 12.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.feature-add-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.feature-add-btn .slot-plus {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.feature-add-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.feature-add-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 76px;
+  padding: 10px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.feature-add-item:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+/* ===== 关闭截止日：保留任务询问 ===== */
+.due-keep-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 4px;
+  border-bottom: 1px dashed var(--border);
+  cursor: pointer;
+}
+
+.due-keep-row:last-of-type {
+  border-bottom: none;
+}
+
+.due-keep-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+
+.due-keep-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.due-keep-date {
+  font-size: 11.5px;
+  color: var(--text-light);
+}
+
 
 /* ===== 工业风第一层：卡片直角硬边 + 等宽标签 + 硬投影 ===== */
 :root[data-app-theme="paper"] .energy-card,

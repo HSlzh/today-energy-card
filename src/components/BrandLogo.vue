@@ -16,8 +16,8 @@ defineProps({
   >
     <defs>
       <linearGradient id="planLogoGrad" x1="7" y1="8" x2="41" y2="42" gradientUnits="userSpaceOnUse">
-        <stop stop-color="#FF9EB5" />
-        <stop offset="1" stop-color="#FFB98C" />
+        <stop class="brand-stop-a" stop-color="#FF9EB5" />
+        <stop offset="1" class="brand-stop-b" stop-color="#FFB98C" />
       </linearGradient>
       <linearGradient id="planLogoShine" x1="8" y1="8" x2="24" y2="24" gradientUnits="userSpaceOnUse">
         <stop stop-color="#FFFFFF" stop-opacity="0.55" />
