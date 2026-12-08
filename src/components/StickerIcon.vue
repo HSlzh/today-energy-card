@@ -38,8 +38,8 @@ const resetStyles = () => {
     el.style.opacity = ''
   })
 }
-// 所有贴纸共用的入场：轻微回弹
-const popIn = () => run(root.value, { scale: [0.9, 1.05, 1] }, { duration: 0.42, easing: [0.34, 1.56, 0.64, 1] })
+// 所有贴纸共用的入场：明显回弹
+const popIn = () => run(root.value, { scale: [0.82, 1.1, 1] }, { duration: 0.5, easing: [0.34, 1.56, 0.64, 1] })
 
 const play = () => {
   stopAll()
@@ -76,84 +76,84 @@ const play = () => {
   popIn()
 
   const motions = {
-    // 盖章：抬起 → 砸下 → 余震，墨迹冲击环扩散
+    // 盖章：高高抬起 → 重重砸下 → 明显余震，墨迹冲击环扩散
     stamp: () => {
-      run(q('.stamp-body'), { y: [0, -2.6, -2.6, 0], scale: [1, 1.05, 1.08, 0.93], rotate: [0, -6, -6, 0] }, { duration: 0.66, easing: [0.2, 0.7, 0.4, 1] })
-      run(q('.stamp-body'), { scale: [0.93, 1.03, 1] }, { duration: 0.42, delay: 0.66, easing: [0.34, 1.56, 0.64, 1] })
-      run(q('.stamp-ripple'), { scale: [0.35, 1.6], opacity: [0.55, 0] }, { duration: 0.6, delay: 0.62, easing: 'ease-out' })
+      run(q('.stamp-body'), { y: [0, -4, -4, 0], scale: [1, 1.08, 1.12, 0.88], rotate: [0, -10, -10, 0] }, { duration: 0.75, easing: [0.2, 0.7, 0.4, 1] })
+      run(q('.stamp-body'), { scale: [0.88, 1.06, 1] }, { duration: 0.5, delay: 0.75, easing: [0.34, 1.56, 0.64, 1] })
+      run(q('.stamp-ripple'), { scale: [0.3, 2.1], opacity: [0.6, 0] }, { duration: 0.7, delay: 0.72, easing: 'ease-out' })
     },
-    // 太阳：光芒先甩半圈再慢转，核心弹一下，光晕呼吸
+    // 太阳：光芒整圈甩起来并向外爆开，核心弹大
     sun: () => {
-      run(q('.sun-rays'), { rotate: [0, 160] }, { duration: 0.9, easing: [0.22, 0.9, 0.3, 1] })
-      run(q('.sun-rays'), { rotate: [160, 520] }, { duration: 26, delay: 0.9, easing: 'linear' })
-      run(q('.sun-core'), { scale: [0.6, 1.15, 1] }, { duration: 0.7, delay: 0.05, easing: [0.34, 1.56, 0.64, 1] })
-      run(q('.sun-glow'), { opacity: [0, 0.24, 0.14], scale: [0.6, 1.12, 1] }, { duration: 0.9, delay: 0.1, easing: 'ease-out' })
-      run(q('.sun-glow'), { opacity: [0.12, 0.22], scale: [1, 1.05] }, { duration: 2.6, delay: 1, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.sun-rays'), { rotate: [0, 360], scale: [0.55, 1.22, 1] }, { duration: 0.9, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.sun-rays'), { rotate: [360, 720] }, { duration: 16, delay: 0.9, easing: 'linear' })
+      run(q('.sun-core'), { scale: [0.5, 1.3, 1] }, { duration: 0.8, delay: 0.02, easing: [0.34, 1.56, 0.64, 1] })
     },
-    // 月亮：阻尼摆动收住，旁边两颗小星错峰亮起
+    // 月亮：大幅阻尼摆动，两颗小星向外飞开后闪烁
     moon: () => {
-      run(q('.moon-body'), { rotate: [-14, 8, -4, 2, 0] }, { duration: 1.1, easing: 'easeOut' })
-      run(q('.moon-body'), { rotate: [-4, 4], y: [-0.2, 0.2] }, { duration: 3.8, delay: 1.1, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
-      runEach('.moon-spark', { scale: [0, 1.45, 1], opacity: [0, 1, 0.9] }, { duration: 0.55, delay: 0.22, easing: [0.34, 1.56, 0.64, 1] }, 0.16)
-      runEach('.moon-spark', { opacity: [0.25, 1] }, { duration: 1.7, delay: 0.95, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }, 0.35)
+      run(q('.moon-body'), { rotate: [-24, 14, -7, 3, 0], y: [-1.6, 0.6, -0.3, 0.1, 0] }, { duration: 1.25, easing: 'easeOut' })
+      run(q('.moon-body'), { rotate: [-6, 6], y: [-0.6, 0.6] }, { duration: 3.4, delay: 1.25, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.moon-spark.spark-a'), { x: [0, 1.4], y: [0, -1.4], scale: [0, 1.7, 1], opacity: [0, 1, 0.9] }, { duration: 0.65, delay: 0.25, easing: [0.34, 1.56, 0.64, 1] })
+      run(q('.moon-spark.spark-b'), { x: [0, -1.4], y: [0, 1.4], scale: [0, 1.7, 1], opacity: [0, 1, 0.9] }, { duration: 0.65, delay: 0.4, easing: [0.34, 1.56, 0.64, 1] })
+      runEach('.moon-spark', { opacity: [0.25, 1] }, { duration: 1.7, delay: 1.05, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }, 0.35)
     },
-    // 书：像翻页一样侧转收拢，再慢慢呼吸
+    // 书：几乎翻到侧面再翻回来，落定后呼吸
     book: () => {
-      run(q('.book-body'), { rotateY: [-62, 12, -4, 0] }, { duration: 0.9, easing: [0.22, 0.9, 0.3, 1] })
-      run(q('.book-body'), { scale: [1, 1.025, 1], y: [0, -0.3, 0] }, { duration: 3.2, delay: 0.9, easing: 'easeInOut', repeat: Infinity })
+      run(q('.book-body'), { rotateY: [-95, 14, -5, 0], rotate: [-10, 7, -2, 0], scale: [0.8, 1.1, 0.98, 1], y: [-1.6, 0, 0, 0] }, { duration: 1.05, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.book-body'), { scale: [1, 1.05], y: [0, -0.6] }, { duration: 3, delay: 1.05, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
     },
-    // 耳机：落下回弹，三根音柱错峰跳动
+    // 耳机：从高处落下砸出回弹，三根音柱大幅跳动
     headphones: () => {
-      run(q('.headphones-body'), { y: [-2.6, 0, 0], scale: [0.95, 1.04, 1] }, { duration: 0.7, easing: [0.22, 0.9, 0.3, 1] })
-      run(q('.headphones-body'), { y: [-0.5, 0.5] }, { duration: 2.6, delay: 0.7, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
-      runEach('.hp-bar', { scaleY: [0.4, 1, 0.55, 0.85, 0.4] }, { duration: 1.5, delay: 0.5, easing: 'easeInOut', repeat: Infinity }, 0.14)
+      run(q('.headphones-body'), { y: [-5, 0, 0], scale: [0.82, 1.08, 1] }, { duration: 0.85, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.headphones-body'), { y: [-1.1, 1.1] }, { duration: 2.4, delay: 0.85, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      runEach('.hp-bar', { scaleY: [0.15, 1.25, 0.4, 1.1, 0.15] }, { duration: 1.4, delay: 0.5, easing: 'easeInOut', repeat: Infinity }, 0.12)
     },
-    // 咖啡：杯子落定，三缕热气依次升起、淡出、再升起
+    // 咖啡：杯子沉一下，三缕热气大幅升起、错峰淡出
     coffee: () => {
-      run(q('.coffee-body'), { y: [0, 0.9, 0], scale: [1, 0.98, 1] }, { duration: 0.5, easing: [0.3, 0.9, 0.4, 1] })
-      runEach('.coffee-steam path', { y: [0, -1.6, -2.6], x: [0, 0.25, 0], opacity: [0, 0.95, 0] }, { duration: 1.8, delay: 0.1, easing: 'easeOut', repeat: Infinity, repeatDelay: 0.25 }, 0.32)
+      run(q('.coffee-body'), { y: [0, 1.6, 0], scale: [1, 0.95, 1] }, { duration: 0.55, easing: [0.3, 0.9, 0.4, 1] })
+      runEach('.coffee-steam path', { y: [0, -2.2, -3.4], x: [0, 0.5, 0.2], opacity: [0, 0.95, 0] }, { duration: 1.9, delay: 0.1, easing: 'easeOut', repeat: Infinity, repeatDelay: 0.2 }, 0.3)
     },
-    // 樱桃：摘下后阻尼摇晃，叶子晚半拍跟着颤
+    // 樱桃：大角度阻尼摇晃，叶子夸张地跟着颤
     cherry: () => {
-      run(q('.cherry-body'), { rotate: [-10, 7, -4, 2, 0] }, { duration: 1.2, easing: 'easeOut' })
-      run(q('.cherry-body'), { rotate: [-4, 4] }, { duration: 2.8, delay: 1.2, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
-      run(q('.cherry-leaf'), { rotate: [-10, 6, -2, 0] }, { duration: 0.9, delay: 0.15, easing: 'easeOut' })
-      run(q('.cherry-leaf'), { rotate: [-3, 3] }, { duration: 2.4, delay: 1.05, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.cherry-body'), { rotate: [-20, 13, -7, 3, 0] }, { duration: 1.35, easing: 'easeOut' })
+      run(q('.cherry-body'), { rotate: [-6, 6] }, { duration: 2.6, delay: 1.35, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.cherry-leaf'), { rotate: [-16, 10, -4, 0], scale: [1, 1.15, 1] }, { duration: 1, delay: 0.15, easing: 'easeOut' })
+      run(q('.cherry-leaf'), { rotate: [-5, 5] }, { duration: 2.2, delay: 1.15, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
     },
-    // 便签：被风掀起一角，落到桌上轻轻摇
+    // 便签：被风高高掀起，翻着落下，折角弹开
     note: () => {
-      run(q('.note-body'), { y: [-2.2, 0, 0], rotate: [-7, 3, 0], scale: [0.94, 1.04, 1] }, { duration: 0.7, easing: [0.22, 0.9, 0.3, 1] })
-      run(q('.note-body'), { rotate: [-2, 2] }, { duration: 2.6, delay: 0.7, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
-      run(q('.note-fold'), { rotate: [-18, 0], scale: [0.8, 1] }, { duration: 0.6, delay: 0.25, easing: [0.34, 1.56, 0.64, 1] })
+      run(q('.note-body'), { y: [-4, 0, 0], rotate: [-14, 6, 0], scale: [0.85, 1.06, 1] }, { duration: 0.8, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.note-body'), { rotate: [-3.5, 3.5] }, { duration: 2.4, delay: 0.8, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.note-fold'), { rotate: [-30, 0], scale: [0.65, 1] }, { duration: 0.65, delay: 0.25, easing: [0.34, 1.56, 0.64, 1] })
     },
-    // 铅笔：一笔一笔写，停顿、再落笔
+    // 铅笔：大幅落笔、横划、抬起，再落笔
     pencil: () => {
-      run(q('.pencil-body'), { x: [0, -1.1, 0.9, -0.6, 0], y: [0, 0.6, 0, 0.4, 0], rotate: [-6, 3, -3, 2, 0] }, { duration: 1.6, easing: 'easeInOut', repeat: Infinity, repeatDelay: 0.45 })
+      run(q('.pencil-body'), { x: [0, -1.8, 1.6, -1.2, 1, 0], y: [0, 1, 0.2, 0.9, 0.1, 0], rotate: [-10, 5, -6, 4, -3, 0] }, { duration: 1.8, easing: 'easeInOut', repeat: Infinity, repeatDelay: 0.5 })
     },
-    // 星星：先闪一下，两颗小星随后亮起，再一起呼吸
+    // 星星：从很小炸开、转过半圈，两颗小星向外飞开
     star: () => {
-      run(q('.star-body'), { scale: [0.65, 1.2, 0.95, 1.08, 1], rotate: [-28, 10, -3, 0] }, { duration: 0.95, easing: [0.22, 0.9, 0.3, 1] })
-      run(q('.star-body'), { scale: [1, 1.07], rotate: [0, 4] }, { duration: 2.4, delay: 0.95, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
-      runEach('.star-spark', { scale: [0, 1.5, 1], opacity: [0, 1, 0.9] }, { duration: 0.55, delay: 0.2, easing: [0.34, 1.56, 0.64, 1] }, 0.16)
-      runEach('.star-spark', { opacity: [0.25, 1] }, { duration: 1.6, delay: 0.9, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }, 0.35)
+      run(q('.star-body'), { scale: [0.5, 1.35, 0.92, 1.12, 1], rotate: [-45, 18, -6, 2, 0] }, { duration: 1.05, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.star-body'), { scale: [1, 1.1], rotate: [0, 8] }, { duration: 2.2, delay: 1.05, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.star-spark.spark-a'), { x: [0, 1.6], y: [0, -1.6], scale: [0, 1.8, 1], opacity: [0, 1, 0.9] }, { duration: 0.65, delay: 0.2, easing: [0.34, 1.56, 0.64, 1] })
+      run(q('.star-spark.spark-b'), { x: [0, -1.6], y: [0, 1.6], scale: [0, 1.8, 1], opacity: [0, 1, 0.9] }, { duration: 0.65, delay: 0.35, easing: [0.34, 1.56, 0.64, 1] })
+      runEach('.star-spark', { opacity: [0.25, 1] }, { duration: 1.6, delay: 1, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }, 0.35)
     },
-    // 火：火苗多段抖动，火星往上飘
+    // 火：火苗明显窜动，火星大幅上飘
     flame: () => {
-      run(q('.flame-body'), { scale: [1, 0.93, 1.07, 0.97, 1], rotate: [-2, 3, -2, 1, 0], y: [0, -0.5, 0, -0.2, 0] }, { duration: 1.4, easing: 'easeInOut', repeat: Infinity })
-      runEach('.ember', { y: [0, -3.2], x: [0, 0.4], opacity: [0.9, 0], scale: [1, 0.5] }, { duration: 1.9, delay: 0.15, easing: 'easeOut', repeat: Infinity }, 0.55)
+      run(q('.flame-body'), { scale: [1, 0.85, 1.16, 0.94, 1.05, 1], rotate: [-4, 5, -3, 2, 0], y: [0, -1, 0.2, -0.4, 0] }, { duration: 1.5, easing: 'easeInOut', repeat: Infinity })
+      runEach('.ember', { y: [0, -5], x: [0, 0.8], opacity: [1, 0], scale: [1.2, 0.4] }, { duration: 2.2, delay: 0.15, easing: 'easeOut', repeat: Infinity }, 0.5)
     },
-    // 猫：好奇地歪头两下，再慢慢晃
+    // 猫：大幅度好奇歪头，再左右摇
     cat: () => {
-      run(q('.cat-body'), { rotate: [-8, 5, -2, 0], y: [1.2, 0, 0], scale: [0.94, 1.04, 1] }, { duration: 0.9, easing: [0.22, 0.9, 0.3, 1] })
-      run(q('.cat-body'), { rotate: [-2.5, 2.5], y: [-0.3, 0.3] }, { duration: 3.2, delay: 0.9, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.cat-body'), { rotate: [-14, 8, -4, 0], y: [1.8, -0.4, 0, 0], scale: [0.88, 1.06, 1] }, { duration: 1, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.cat-body'), { rotate: [-4, 4], y: [-0.6, 0.6] }, { duration: 3.2, delay: 1, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
     },
-    // 鱼：先窜一小段，再摆尾游动，气泡错峰上浮
+    // 鱼：猛地前窜，再大幅度摆尾游动，气泡上浮
     fish: () => {
-      run(q('.fish-body'), { x: [0, 1.6, 0.6, 0] }, { duration: 0.7, easing: [0.22, 0.9, 0.3, 1] })
-      run(q('.fish-body'), { x: [-0.5, 0.5] }, { duration: 2.4, delay: 0.7, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
-      run(q('.fish-tail'), { rotate: [-16, 12, -7, 4, 0] }, { duration: 1.1, easing: 'easeOut' })
-      run(q('.fish-tail'), { rotate: [-9, 9] }, { duration: 1.5, delay: 1.1, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
-      runEach('.bubble', { y: [0, -3.4], x: [0, 0.5], opacity: [0, 0.9, 0], scale: [0.6, 1.1, 1] }, { duration: 2.2, delay: 0.2, easing: 'easeOut', repeat: Infinity }, 0.5)
+      run(q('.fish-body'), { x: [0, 3, 1.2, 0], rotate: [0, -4, 2, 0] }, { duration: 0.8, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.fish-body'), { x: [-0.9, 0.9], rotate: [-1.5, 1.5] }, { duration: 2.2, delay: 0.8, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.fish-tail'), { rotate: [-24, 16, -10, 5, 0] }, { duration: 1.15, easing: 'easeOut' })
+      run(q('.fish-tail'), { rotate: [-14, 14] }, { duration: 1.4, delay: 1.15, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      runEach('.bubble', { y: [0, -4], x: [0, 0.6], opacity: [0, 0.9, 0], scale: [0.5, 1.2, 1] }, { duration: 2.2, delay: 0.2, easing: 'easeOut', repeat: Infinity }, 0.45)
     },
   }
   motions[name]?.()
@@ -187,16 +187,15 @@ onUnmounted(stopAll)
   >
     <!-- 打卡章：落下时的墨迹冲击环 -->
     <g v-if="name === 'stamp'">
-      <circle class="stamp-ripple" cx="12" cy="19.6" r="2.6" stroke="var(--stamp-accent)" stroke-width="1.2" opacity="0" />
+      <circle class="stamp-ripple" cx="12" cy="19.4" r="2.6" stroke="var(--stamp-accent)" stroke-width="1.2" opacity="0" />
       <path
         class="stamp-body"
         d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13m10 2.5a2.5 2.5 0 0 0-2.5-2.5h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1zM5 22h14"
       />
     </g>
 
-    <!-- 太阳：光芒甩半圈后慢转，核心弹起，光晕呼吸 -->
+    <!-- 太阳：光芒整圈甩起来 -->
     <g v-else-if="name === 'sun'">
-      <circle class="sun-glow" cx="12" cy="12" r="7.6" fill="var(--stamp-accent)" stroke="none" opacity="0" />
       <circle class="sun-core" cx="12" cy="12" r="4" />
       <g class="sun-rays">
         <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
@@ -285,8 +284,8 @@ onUnmounted(stopAll)
         d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"
       />
       <g stroke="var(--stamp-accent)" stroke-width="1.4">
-        <path class="star-spark" d="M19.4 3.2v2.4M18.2 4.4h2.4" opacity="0" />
-        <path class="star-spark" d="M4.6 16.8v2M3.6 17.8h2" opacity="0" />
+        <path class="star-spark spark-a" d="M19.4 3.2v2.4M18.2 4.4h2.4" opacity="0" />
+        <path class="star-spark spark-b" d="M4.6 16.8v2M3.6 17.8h2" opacity="0" />
       </g>
     </g>
 
@@ -326,13 +325,16 @@ onUnmounted(stopAll)
 </template>
 
 <style scoped>
-.sticker-icon { display: inline-block; vertical-align: middle; transform-origin: 50% 50%; }
+.sticker-icon { display: inline-block; vertical-align: middle; transform-origin: 50% 50%; overflow: visible; }
 
 /* 以自身包围盒为原点的图标 */
 .sticker-icon .moon-body,
 .sticker-icon .book-body,
 .sticker-icon .note-body,
-.sticker-icon .star-body {
+.sticker-icon .star-body,
+.sticker-icon .headphones-body,
+.sticker-icon .coffee-body,
+.sticker-icon .fish-body {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -356,10 +358,9 @@ onUnmounted(stopAll)
 
 /* 以指定坐标旋转 / 缩放 */
 .sticker-icon--stamp .stamp-body { transform-origin: 12px 13px; }
-.sticker-icon--stamp .stamp-ripple { transform-origin: 12px 19.6px; }
+.sticker-icon--stamp .stamp-ripple { transform-origin: 12px 19.4px; }
 .sticker-icon--sun .sun-rays { transform-origin: 12px 12px; }
 .sticker-icon--sun .sun-core { transform-origin: 12px 12px; }
-.sticker-icon--sun .sun-glow { transform-origin: 12px 12px; }
 .sticker-icon--bulb .bulb-body { transform-origin: 12px 10.8px; }
 .sticker-icon--bulb .bulb-rays { transform-origin: 12px 10.4px; }
 .sticker-icon--cherry .cherry-body { transform-origin: 12px 2.5px; }
