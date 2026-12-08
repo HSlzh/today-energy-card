@@ -64,12 +64,19 @@ try {
     # 小幽素材：Mascot2D 运行时按相对路径加载，必须一起放到仓库根目录
     if (Test-Path "mascot") { Remove-Item -Path "mascot" -Recurse -Force }
     Copy-Item -Path "dist\mascot" -Destination "mascot" -Recurse -Force
+    # PWA assets must live at repo root for GitHub Pages (manifest + sw scope)
+    Copy-Item -Path "dist\sw.js" -Destination "sw.js" -Force
+    Copy-Item -Path "dist\manifest.webmanifest" -Destination "manifest.webmanifest" -Force
+    Copy-Item -Path "dist\favicon.svg" -Destination "favicon.svg" -Force
+    if (Test-Path "icons") { Remove-Item -Path "icons" -Recurse -Force }
+    Copy-Item -Path "dist\icons" -Destination "icons" -Recurse -Force
     Write-Host "    copy OK" -ForegroundColor Green
 
     # 4. git commit + push
     Write-Step 4 "Committing and pushing to GitHub..."
     $now = Get-Date -Format "yyyy-MM-dd HH:mm"
-    $code = Run-Git "add -A"
+    # Stage only deploy outputs. Never `git add -A`: local art/process files must stay out.
+    $code = Run-Git "add -A -- index.html assets mascot sw.js manifest.webmanifest favicon.svg icons deploy.ps1"
     if ($code -ne 0) { throw "git add failed (exit $code)" }
     $code = Run-Git "commit -m `"deploy: auto deploy $now`" --allow-empty"
     if ($code -ne 0) { throw "git commit failed (exit $code)" }
