@@ -1,7 +1,7 @@
-// 「计划通」自绘贴纸：统一印章风格，不再使用系统 emoji
+// 「计划通」贴纸：底稿来自 Lucide 专业图标库（ISC），统一 2px 线宽
 export const STICKER_KEYS = [
   'stamp', 'sun', 'moon', 'book', 'bulb', 'headphones', 'coffee',
-  'tomato', 'note', 'pencil', 'star', 'flame', 'cat', 'fish',
+  'cherry', 'note', 'pencil', 'star', 'flame', 'cat', 'fish',
 ]
 
 export const isStickerKey = (v) => STICKER_KEYS.includes(v)

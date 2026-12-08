@@ -359,7 +359,8 @@ const migrateTask = (t) => ({
   focusSeconds: t.focusSeconds || 0,
   note: t.note || '',
   tags: Array.isArray(t.tags) ? t.tags : [],
-  emoji: t.emoji || '',
+  // 旧贴纸 tomato 已换成 cherry（Lucide 底稿），读到旧值自动迁移
+  emoji: t.emoji === 'tomato' ? 'cherry' : (t.emoji || ''),
   subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
   repeat: t.repeat || 'none',
   repeatWeekdays: Array.isArray(t.repeatWeekdays)
