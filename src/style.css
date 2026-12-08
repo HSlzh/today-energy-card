@@ -366,8 +366,8 @@ body {
   position: fixed;
   top: 100px;
   right: 12px;
-  background: linear-gradient(135deg, #ff9a9e, #fad0c4);
-  color: #c0392b;
+  background: var(--surface);
+  color: var(--text);
   padding: 6px 14px;
   border-radius: 20px;
   font-size: 12px;
@@ -693,7 +693,7 @@ body {
 .today-progress-track {
   height: 6px;
   border-radius: 999px;
-  background: #f4ece8;
+  background: var(--border);
   overflow: hidden;
 }
 
@@ -1983,10 +1983,10 @@ body {
   display: inline-block;
 }
 
-.heat-scale .lv0 { background: #f4ece8; }
-.heat-scale .lv1 { background: #ffd6de; }
-.heat-scale .lv2 { background: #ffb3c1; }
-.heat-scale .lv3 { background: #ff8fa3; }
+.heat-scale .lv0 { background: var(--heat-0, #efe9df); }
+.heat-scale .lv1 { background: var(--heat-1, #c9d8c4); }
+.heat-scale .lv2 { background: var(--heat-2, #8faf86); }
+.heat-scale .lv3 { background: var(--heat-3, #49664d); }
 
 .stats-sub { margin-top: 18px; }
 
@@ -2082,7 +2082,7 @@ body {
   flex: 1;
   height: 8px;
   border-radius: 999px;
-  background: #f4ece8;
+  background: var(--border);
   overflow: hidden;
 }
 
