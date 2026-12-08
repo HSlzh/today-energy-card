@@ -2,9 +2,8 @@
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { animate } from 'motion-v'
 
-// 「计划通」贴纸 v3：底稿改用 Lucide（专业图标库，2px 圆头线条 / 24 网格）
-// lit = 被选中：每枚图标都有自己的 Motion 小动画
-// 图标来源：Lucide（ISC License），路径数据保持原样，仅增加动画分组
+// 「计划通」贴纸 v4：底稿来自 Lucide（ISC License）
+// lit = 被选中：统一的「入场弹一下 + 主元素多段动作 + 次级元素延迟联动 + 低频循环」
 const props = defineProps({
   name: { type: String, required: true },
   size: { type: Number, default: 22 },
@@ -15,6 +14,7 @@ const root = ref(null)
 let controls = []
 let token = 0
 const q = (sel) => root.value?.querySelector(sel) || null
+const qa = (sel) => (root.value ? Array.from(root.value.querySelectorAll(sel)) : [])
 const stopAll = () => {
   token += 1
   controls.forEach(c => c?.stop?.())
@@ -23,14 +23,31 @@ const stopAll = () => {
 const run = (el, keyframes, options) => {
   if (el) controls.push(animate(el, keyframes, options))
 }
+// 同一类元素错峰执行（蒸汽 / 音柱 / 火星 / 气泡）
+const runEach = (sel, keyframes, options, stagger = 0.1) => {
+  qa(sel).forEach((el, i) => {
+    run(el, keyframes, { ...options, delay: (options.delay || 0) + i * stagger })
+  })
+}
+const resetStyles = () => {
+  if (!root.value) return
+  root.value.style.transform = ''
+  root.value.style.opacity = ''
+  root.value.querySelectorAll('*').forEach((el) => {
+    el.style.transform = ''
+    el.style.opacity = ''
+  })
+}
+// 所有贴纸共用的入场：轻微回弹
+const popIn = () => run(root.value, { scale: [0.9, 1.05, 1] }, { duration: 0.42, easing: [0.34, 1.56, 0.64, 1] })
 
 const play = () => {
   stopAll()
   const name = props.name
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  const body = q('.bulb-body')
 
   if (name === 'bulb') {
+    const body = q('.bulb-body')
     const glow = q('.bulb-glow')
     const rays = q('.bulb-rays')
     if (reduce) {
@@ -56,22 +73,87 @@ const play = () => {
   }
 
   if (reduce) return
+  popIn()
+
   const motions = {
-    stamp: () => run(q('.stamp-body'), { scale: [1.16, 0.93, 1], rotate: [-3, -1, 0] }, { duration: 0.5, easing: [0.2, 0.9, 0.3, 1.35] }),
-    sun: () => run(q('.sun-rays'), { rotate: 360 }, { duration: 20, easing: 'linear', repeat: Infinity }),
-    moon: () => run(q('.moon-body'), { rotate: [-5, 5] }, { duration: 3.6, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }),
-    book: () => run(q('.book-body'), { scale: [1, 1.06, 1] }, { duration: 2.8, easing: 'easeInOut', repeat: Infinity }),
-    headphones: () => run(q('.headphones-body'), { y: [-0.6, 0.6], scale: [1, 1.03] }, { duration: 2.2, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }),
-    coffee: () => run(q('.coffee-steam'), { y: [-1.4, 0.6], opacity: [0.35, 1] }, { duration: 1.8, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }),
-    cherry: () => run(q('.cherry-body'), { rotate: [-5, 5] }, { duration: 2.8, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }),
-    note: () => run(q('.note-body'), { rotate: [-2.5, 2.5] }, { duration: 2.6, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }),
-    pencil: () => run(q('.pencil-body'), { rotate: [-7, 4] }, { duration: 1.9, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }),
-    star: () => run(q('.star-body'), { scale: [1, 1.13], rotate: [0, 6] }, { duration: 1.8, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }),
-    flame: () => run(q('.flame-body'), { scale: [1, 0.94, 1.05, 1], y: [0, -0.6, 0] }, { duration: 1.2, easing: 'easeInOut', repeat: Infinity }),
-    cat: () => run(q('.cat-body'), { rotate: [-2.5, 2.5] }, { duration: 3, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }),
+    // 盖章：抬起 → 砸下 → 余震，墨迹冲击环扩散
+    stamp: () => {
+      run(q('.stamp-body'), { y: [0, -2.6, -2.6, 0], scale: [1, 1.05, 1.08, 0.93], rotate: [0, -6, -6, 0] }, { duration: 0.66, easing: [0.2, 0.7, 0.4, 1] })
+      run(q('.stamp-body'), { scale: [0.93, 1.03, 1] }, { duration: 0.42, delay: 0.66, easing: [0.34, 1.56, 0.64, 1] })
+      run(q('.stamp-ripple'), { scale: [0.35, 1.6], opacity: [0.55, 0] }, { duration: 0.6, delay: 0.62, easing: 'ease-out' })
+    },
+    // 太阳：光芒先甩半圈再慢转，核心弹一下，光晕呼吸
+    sun: () => {
+      run(q('.sun-rays'), { rotate: [0, 160] }, { duration: 0.9, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.sun-rays'), { rotate: [160, 520] }, { duration: 26, delay: 0.9, easing: 'linear' })
+      run(q('.sun-core'), { scale: [0.6, 1.15, 1] }, { duration: 0.7, delay: 0.05, easing: [0.34, 1.56, 0.64, 1] })
+      run(q('.sun-glow'), { opacity: [0, 0.24, 0.14], scale: [0.6, 1.12, 1] }, { duration: 0.9, delay: 0.1, easing: 'ease-out' })
+      run(q('.sun-glow'), { opacity: [0.12, 0.22], scale: [1, 1.05] }, { duration: 2.6, delay: 1, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+    },
+    // 月亮：阻尼摆动收住，旁边两颗小星错峰亮起
+    moon: () => {
+      run(q('.moon-body'), { rotate: [-14, 8, -4, 2, 0] }, { duration: 1.1, easing: 'easeOut' })
+      run(q('.moon-body'), { rotate: [-4, 4], y: [-0.2, 0.2] }, { duration: 3.8, delay: 1.1, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      runEach('.moon-spark', { scale: [0, 1.45, 1], opacity: [0, 1, 0.9] }, { duration: 0.55, delay: 0.22, easing: [0.34, 1.56, 0.64, 1] }, 0.16)
+      runEach('.moon-spark', { opacity: [0.25, 1] }, { duration: 1.7, delay: 0.95, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }, 0.35)
+    },
+    // 书：像翻页一样侧转收拢，再慢慢呼吸
+    book: () => {
+      run(q('.book-body'), { rotateY: [-62, 12, -4, 0] }, { duration: 0.9, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.book-body'), { scale: [1, 1.025, 1], y: [0, -0.3, 0] }, { duration: 3.2, delay: 0.9, easing: 'easeInOut', repeat: Infinity })
+    },
+    // 耳机：落下回弹，三根音柱错峰跳动
+    headphones: () => {
+      run(q('.headphones-body'), { y: [-2.6, 0, 0], scale: [0.95, 1.04, 1] }, { duration: 0.7, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.headphones-body'), { y: [-0.5, 0.5] }, { duration: 2.6, delay: 0.7, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      runEach('.hp-bar', { scaleY: [0.4, 1, 0.55, 0.85, 0.4] }, { duration: 1.5, delay: 0.5, easing: 'easeInOut', repeat: Infinity }, 0.14)
+    },
+    // 咖啡：杯子落定，三缕热气依次升起、淡出、再升起
+    coffee: () => {
+      run(q('.coffee-body'), { y: [0, 0.9, 0], scale: [1, 0.98, 1] }, { duration: 0.5, easing: [0.3, 0.9, 0.4, 1] })
+      runEach('.coffee-steam path', { y: [0, -1.6, -2.6], x: [0, 0.25, 0], opacity: [0, 0.95, 0] }, { duration: 1.8, delay: 0.1, easing: 'easeOut', repeat: Infinity, repeatDelay: 0.25 }, 0.32)
+    },
+    // 樱桃：摘下后阻尼摇晃，叶子晚半拍跟着颤
+    cherry: () => {
+      run(q('.cherry-body'), { rotate: [-10, 7, -4, 2, 0] }, { duration: 1.2, easing: 'easeOut' })
+      run(q('.cherry-body'), { rotate: [-4, 4] }, { duration: 2.8, delay: 1.2, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.cherry-leaf'), { rotate: [-10, 6, -2, 0] }, { duration: 0.9, delay: 0.15, easing: 'easeOut' })
+      run(q('.cherry-leaf'), { rotate: [-3, 3] }, { duration: 2.4, delay: 1.05, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+    },
+    // 便签：被风掀起一角，落到桌上轻轻摇
+    note: () => {
+      run(q('.note-body'), { y: [-2.2, 0, 0], rotate: [-7, 3, 0], scale: [0.94, 1.04, 1] }, { duration: 0.7, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.note-body'), { rotate: [-2, 2] }, { duration: 2.6, delay: 0.7, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.note-fold'), { rotate: [-18, 0], scale: [0.8, 1] }, { duration: 0.6, delay: 0.25, easing: [0.34, 1.56, 0.64, 1] })
+    },
+    // 铅笔：一笔一笔写，停顿、再落笔
+    pencil: () => {
+      run(q('.pencil-body'), { x: [0, -1.1, 0.9, -0.6, 0], y: [0, 0.6, 0, 0.4, 0], rotate: [-6, 3, -3, 2, 0] }, { duration: 1.6, easing: 'easeInOut', repeat: Infinity, repeatDelay: 0.45 })
+    },
+    // 星星：先闪一下，两颗小星随后亮起，再一起呼吸
+    star: () => {
+      run(q('.star-body'), { scale: [0.65, 1.2, 0.95, 1.08, 1], rotate: [-28, 10, -3, 0] }, { duration: 0.95, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.star-body'), { scale: [1, 1.07], rotate: [0, 4] }, { duration: 2.4, delay: 0.95, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      runEach('.star-spark', { scale: [0, 1.5, 1], opacity: [0, 1, 0.9] }, { duration: 0.55, delay: 0.2, easing: [0.34, 1.56, 0.64, 1] }, 0.16)
+      runEach('.star-spark', { opacity: [0.25, 1] }, { duration: 1.6, delay: 0.9, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' }, 0.35)
+    },
+    // 火：火苗多段抖动，火星往上飘
+    flame: () => {
+      run(q('.flame-body'), { scale: [1, 0.93, 1.07, 0.97, 1], rotate: [-2, 3, -2, 1, 0], y: [0, -0.5, 0, -0.2, 0] }, { duration: 1.4, easing: 'easeInOut', repeat: Infinity })
+      runEach('.ember', { y: [0, -3.2], x: [0, 0.4], opacity: [0.9, 0], scale: [1, 0.5] }, { duration: 1.9, delay: 0.15, easing: 'easeOut', repeat: Infinity }, 0.55)
+    },
+    // 猫：好奇地歪头两下，再慢慢晃
+    cat: () => {
+      run(q('.cat-body'), { rotate: [-8, 5, -2, 0], y: [1.2, 0, 0], scale: [0.94, 1.04, 1] }, { duration: 0.9, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.cat-body'), { rotate: [-2.5, 2.5], y: [-0.3, 0.3] }, { duration: 3.2, delay: 0.9, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+    },
+    // 鱼：先窜一小段，再摆尾游动，气泡错峰上浮
     fish: () => {
-      run(q('.fish-tail'), { rotate: [-9, 9] }, { duration: 1.5, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
-      run(q('.fish-body'), { x: [-0.5, 0.5] }, { duration: 2.4, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.fish-body'), { x: [0, 1.6, 0.6, 0] }, { duration: 0.7, easing: [0.22, 0.9, 0.3, 1] })
+      run(q('.fish-body'), { x: [-0.5, 0.5] }, { duration: 2.4, delay: 0.7, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      run(q('.fish-tail'), { rotate: [-16, 12, -7, 4, 0] }, { duration: 1.1, easing: 'easeOut' })
+      run(q('.fish-tail'), { rotate: [-9, 9] }, { duration: 1.5, delay: 1.1, easing: 'easeInOut', repeat: Infinity, repeatType: 'reverse' })
+      runEach('.bubble', { y: [0, -3.4], x: [0, 0.5], opacity: [0, 0.9, 0], scale: [0.6, 1.1, 1] }, { duration: 2.2, delay: 0.2, easing: 'easeOut', repeat: Infinity }, 0.5)
     },
   }
   motions[name]?.()
@@ -81,12 +163,7 @@ watch(() => props.lit, (v) => {
   if (v) play()
   else {
     stopAll()
-    const body = q('.bulb-body')
-    const glow = q('.bulb-glow')
-    const rays = q('.bulb-rays')
-    if (body) body.style.transform = ''
-    if (glow) glow.style.opacity = '0'
-    if (rays) { rays.style.opacity = '0'; rays.style.transform = '' }
+    resetStyles()
   }
 })
 onMounted(() => { if (props.lit) play() })
@@ -108,36 +185,42 @@ onUnmounted(stopAll)
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <!-- 打卡章 -->
-    <path
-      v-if="name === 'stamp'"
-      class="stamp-body"
-      d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13m10 2.5a2.5 2.5 0 0 0-2.5-2.5h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1zM5 22h14"
-    />
+    <!-- 打卡章：落下时的墨迹冲击环 -->
+    <g v-if="name === 'stamp'">
+      <circle class="stamp-ripple" cx="12" cy="19.6" r="2.6" stroke="var(--stamp-accent)" stroke-width="1.2" opacity="0" />
+      <path
+        class="stamp-body"
+        d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13m10 2.5a2.5 2.5 0 0 0-2.5-2.5h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1zM5 22h14"
+      />
+    </g>
 
-    <!-- 太阳：光芒慢慢转 -->
+    <!-- 太阳：光芒甩半圈后慢转，核心弹起，光晕呼吸 -->
     <g v-else-if="name === 'sun'">
-      <circle cx="12" cy="12" r="4" />
+      <circle class="sun-glow" cx="12" cy="12" r="7.6" fill="var(--stamp-accent)" stroke="none" opacity="0" />
+      <circle class="sun-core" cx="12" cy="12" r="4" />
       <g class="sun-rays">
         <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
       </g>
     </g>
 
-    <!-- 月亮：轻轻晃 -->
-    <path
-      v-else-if="name === 'moon'"
-      class="moon-body"
-      d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
-    />
+    <!-- 月亮：阻尼摇晃，小星错峰亮起 -->
+    <g v-else-if="name === 'moon'">
+      <circle class="moon-spark spark-a" cx="19.8" cy="4.6" r="1" fill="var(--stamp-accent)" stroke="none" opacity="0" />
+      <circle class="moon-spark spark-b" cx="4.8" cy="17.2" r="0.8" fill="var(--stamp-accent)" stroke="none" opacity="0" />
+      <path
+        class="moon-body"
+        d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+      />
+    </g>
 
-    <!-- 书：呼吸 -->
+    <!-- 书：侧转翻页后呼吸 -->
     <path
       v-else-if="name === 'book'"
       class="book-body"
       d="M12 5v16m8.001-2A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2a5 5 0 0 1 4-2z"
     />
 
-    <!-- 灯泡：点亮时先转一圈，再亮起来 -->
+    <!-- 灯泡：旋转 → 停顿 → 点亮 -->
     <g v-else-if="name === 'bulb'">
       <circle class="bulb-glow" cx="12" cy="10" r="9" fill="var(--stamp-accent)" stroke="none" opacity="0" />
       <g class="bulb-rays" stroke="var(--stamp-accent)" opacity="0">
@@ -149,17 +232,25 @@ onUnmounted(stopAll)
       />
     </g>
 
-    <!-- 耳机：轻轻浮动 -->
-    <path
-      v-else-if="name === 'headphones'"
-      class="headphones-body"
-      d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"
-    />
+    <!-- 耳机：落下回弹，音柱错峰跳动 -->
+    <g v-else-if="name === 'headphones'">
+      <path
+        class="headphones-body"
+        d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"
+      />
+      <g class="hp-bars" stroke="var(--stamp-accent)">
+        <path class="hp-bar" d="M9.4 12.4v-2.4" />
+        <path class="hp-bar" d="M12 12.8v-3.6" />
+        <path class="hp-bar" d="M14.6 12.4v-2.4" />
+      </g>
+    </g>
 
-    <!-- 咖啡：热气会飘 -->
+    <!-- 咖啡：杯子落定，热气依次升起 -->
     <g v-else-if="name === 'coffee'">
       <g class="coffee-steam" stroke="var(--stamp-accent)">
-        <path d="M6 2v2M10 2v2M14 2v2" />
+        <path d="M6 2v2" />
+        <path d="M10 2v2" />
+        <path d="M14 2v2" />
       </g>
       <path
         class="coffee-body"
@@ -167,48 +258,58 @@ onUnmounted(stopAll)
       />
     </g>
 
-    <!-- 樱桃：挂着小晃 -->
+    <!-- 樱桃：阻尼摇摆，叶子晚半拍 -->
     <g v-else-if="name === 'cherry'" class="cherry-body">
       <path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3c-2.5-2-5 .24-5 3m10 0a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3c-2.5-2-5 .24-5 3" />
       <path d="M7 14c3.22-2.91 4.29-8.75 5-12c1.66 2.38 4.94 9 5 12" />
-      <path d="M22 9c-4.29 0-7.14-2.33-10-7c5.71 0 10 4.67 10 7" stroke="var(--stamp-accent)" />
+      <path class="cherry-leaf" d="M22 9c-4.29 0-7.14-2.33-10-7c5.71 0 10 4.67 10 7" stroke="var(--stamp-accent)" />
     </g>
 
-    <!-- 便签：轻轻歪头 -->
+    <!-- 便签：掀起一角，落到桌上轻摇 -->
     <g v-else-if="name === 'note'" class="note-body">
       <path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z" />
-      <path d="M15 3v5a1 1 0 0 0 1 1h5" />
+      <path class="note-fold" d="M15 3v5a1 1 0 0 0 1 1h5" />
     </g>
 
-    <!-- 铅笔：写字时的摆动 -->
+    <!-- 铅笔：一笔一笔写 -->
     <path
       v-else-if="name === 'pencil'"
       class="pencil-body"
       d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"
     />
 
-    <!-- 星星：一闪一闪 -->
-    <path
-      v-else-if="name === 'star'"
-      class="star-body"
-      d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"
-    />
+    <!-- 星星：闪一下，小星随后亮起 -->
+    <g v-else-if="name === 'star'">
+      <path
+        class="star-body"
+        d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"
+      />
+      <g stroke="var(--stamp-accent)" stroke-width="1.4">
+        <path class="star-spark" d="M19.4 3.2v2.4M18.2 4.4h2.4" opacity="0" />
+        <path class="star-spark" d="M4.6 16.8v2M3.6 17.8h2" opacity="0" />
+      </g>
+    </g>
 
-    <!-- 火：火苗跳动 -->
-    <path
-      v-else-if="name === 'flame'"
-      class="flame-body"
-      d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0a5 5 0 0 1 1-3a1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"
-    />
+    <!-- 火：火苗抖动，火星上飘 -->
+    <g v-else-if="name === 'flame'">
+      <path
+        class="flame-body"
+        d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0a5 5 0 0 1 1-3a1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"
+      />
+      <circle class="ember ember-a" cx="13.4" cy="5.6" r="0.8" fill="var(--stamp-accent)" stroke="none" opacity="0" />
+      <circle class="ember ember-b" cx="10.6" cy="7.2" r="0.65" fill="var(--stamp-accent)" stroke="none" opacity="0" />
+    </g>
 
-    <!-- 猫：轻轻摇头 -->
+    <!-- 猫：好奇歪头，再慢慢晃 -->
     <g v-else-if="name === 'cat'" class="cat-body">
       <path d="M12 5c.67 0 1.35.09 2 .26c1.78-2 5.03-2.84 6.42-2.26c1.4.58-.42 7-.42 7c.57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44c0 0-1.89-6.42-.5-7s4.72.23 6.5 2.23A9 9 0 0 1 12 5m-4 9v.5m8-.5v.5" />
       <path d="M11.25 16.25h1.5L12 17z" />
     </g>
 
-    <!-- 鱼：摆尾游动 -->
+    <!-- 鱼：窜一下再摆尾，气泡上浮 -->
     <g v-else-if="name === 'fish'">
+      <circle class="bubble bubble-a" cx="20.4" cy="6.4" r="1" stroke="var(--stamp-accent)" opacity="0" />
+      <circle class="bubble bubble-b" cx="18.4" cy="3.8" r="0.7" stroke="var(--stamp-accent)" opacity="0" />
       <path
         class="fish-body"
         d="M6.5 12c.94-3.46 4.94-6 8.5-6s6.06 2.54 7 6c-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6M18 12v.5"
@@ -225,9 +326,9 @@ onUnmounted(stopAll)
 </template>
 
 <style scoped>
-.sticker-icon { display: inline-block; vertical-align: middle; }
+.sticker-icon { display: inline-block; vertical-align: middle; transform-origin: 50% 50%; }
 
-/* 需要以自身包围盒为原点的图标 */
+/* 以自身包围盒为原点的图标 */
 .sticker-icon .moon-body,
 .sticker-icon .book-body,
 .sticker-icon .note-body,
@@ -241,9 +342,24 @@ onUnmounted(stopAll)
   transform-origin: 50% 100%;
 }
 
-/* 以指定坐标旋转的图标 */
+/* 粒子 / 次级元素 */
+.sticker-icon .moon-spark,
+.sticker-icon .star-spark,
+.sticker-icon .ember,
+.sticker-icon .bubble {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.sticker-icon .hp-bar { transform-box: fill-box; transform-origin: 50% 100%; }
+.sticker-icon .cherry-leaf { transform-box: fill-box; transform-origin: 0% 100%; }
+.sticker-icon .note-fold { transform-box: fill-box; transform-origin: 0% 0%; }
+
+/* 以指定坐标旋转 / 缩放 */
 .sticker-icon--stamp .stamp-body { transform-origin: 12px 13px; }
+.sticker-icon--stamp .stamp-ripple { transform-origin: 12px 19.6px; }
 .sticker-icon--sun .sun-rays { transform-origin: 12px 12px; }
+.sticker-icon--sun .sun-core { transform-origin: 12px 12px; }
+.sticker-icon--sun .sun-glow { transform-origin: 12px 12px; }
 .sticker-icon--bulb .bulb-body { transform-origin: 12px 10.8px; }
 .sticker-icon--bulb .bulb-rays { transform-origin: 12px 10.4px; }
 .sticker-icon--cherry .cherry-body { transform-origin: 12px 2.5px; }
