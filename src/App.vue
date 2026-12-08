@@ -63,6 +63,7 @@ const DEFAULT_SETTINGS = { theme: 'paper', timer: false, sortControl: false, due
 
 // 番茄常用组合（点一下就换，不用自己算）
 const POMO_PRESETS = [
+  { label: '15 + 3', focus: 15, rest: 3 },
   { label: '25 + 5', focus: 25, rest: 5 },
   { label: '45 + 10', focus: 45, rest: 10 },
   { label: '50 + 10', focus: 50, rest: 10 },
@@ -1216,6 +1217,12 @@ provide('focusTimerApi', {
   start: (id) => startTimer(id),
   toggle: () => toggleTimerRunning(),
   stop: () => stopTimer(true),
+  setPomo: (focus, rest) => {
+    const f = Math.round(Number(focus))
+    const r = Math.round(Number(rest))
+    settings.value.pomodoroFocus = Number.isFinite(f) && f >= 5 ? Math.min(180, f) : 25
+    settings.value.pomodoroBreak = Number.isFinite(r) && r >= 1 ? Math.min(60, r) : 5
+  },
 })
 
 const toggleTimerRunning = () => { timerRunning.value = !timerRunning.value }
