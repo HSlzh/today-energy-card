@@ -216,6 +216,8 @@ const st = {
   guardEl: null,            // 坐着的座位元素（跟着它滚动）
   seatBaseY: 0,             // 坐下时座位的视口坐标，用来判断滚走了多远
   seatReleased: false,      // 因滚动站起来后，等滚回原位再坐回去
+  lastSeatX: 0,             // 上一帧座位坐标：滚动时按增量 1:1 跟随，避免缓动滞后
+  lastSeatY: 0,
   liftTimer: 0,             // 被提离地面累计时长
   liftedPose: false,        // 是否处于整图 lifted 姿态
   liftCollar: false,        // 提起时是否抓的上半身（领口/上胸）
@@ -283,6 +285,8 @@ function guardAt(el) {
   st.guardEl = el
   st.seatBaseY = r.top + 4
   st.seatReleased = false
+  st.lastSeatX = r.left + r.width / 2
+  st.lastSeatY = r.top + 4
   if (st.mode !== 'air') {
     st.mode = 'guard'
     st.vx = 0
@@ -302,7 +306,7 @@ function releaseGuard() {
 }
 
 // 页面滚动时：座位跟着走一小段；走得太多（快要挡住/带出屏幕）就站起来落回地面
-const SEAT_FOLLOW_LIMIT = 72
+const SEAT_FOLLOW_LIMIT = 96
 function syncGuardSeat() {
   const el = st.guardEl
   if (!el) return
@@ -313,6 +317,11 @@ function syncGuardSeat() {
   const r = el.getBoundingClientRect()
   const seatY = r.top + 4
   const seatX = clamp(r.left + r.width / 2, 90, window.innerWidth - 90)
+  // 座位这一帧移动了多少：直接按增量跟随，滚动再快也不会落后/回弹
+  const seatDX = seatX - st.lastSeatX
+  const seatDY = seatY - st.lastSeatY
+  st.lastSeatX = seatX
+  st.lastSeatY = seatY
 
   if (st.mode === 'guard' && st.guard) {
     const tooFar = Math.abs(seatY - st.seatBaseY) > SEAT_FOLLOW_LIMIT
@@ -323,13 +332,15 @@ function syncGuardSeat() {
       st.guardHopUntil = 0
       st.mode = 'ground'
       st.vx = 0
-      st.vy = -160
+      st.vy = -80
       st.seatReleased = true
       return
     }
-    const kz = k.value * st.z
-    st.guard.x = seatX + (COM.x - SIT.x) * kz
-    st.guard.y = clamp(seatY, 90, window.innerHeight - 10) + (COM.y - SIT.y) * kz
+    // 1:1 贴合座位，不再用缓动追目标
+    st.guard.x += seatDX
+    st.guard.y += seatDY
+    st.x += seatDX
+    st.y += seatDY
     st.guard.lookX = seatX
     st.guard.lookY = r.top + r.height / 2
   } else if (st.seatReleased && !st.grabbed && st.mode === 'ground') {
