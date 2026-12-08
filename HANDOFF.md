@@ -2,13 +2,13 @@
 
 > 项目：「计划通 / 今日能量卡」——面向大学生的低压型任务管理 + 专注计时 + 桌宠陪伴，纯前端 Vue 3 + Vite SPA，无后端。
 > 本文件是**新接手 AI 的第一入口**，读完即可继续。快照日期 2026-12-08。
-> ⚠️ 当前改动已**本地 git 提交备份**（未 push、未部署）。线上公开版本仍是 `af1bbf0`，本地 `main` 领先线上一个备份提交。要还原到这个备份节点用 `git reset --hard` 到该提交即可。
+> ⚠️ 当前改动已**本地 git 提交备份**（未 push、未部署）。线上公开版本仍是 `af1bbf0`，本地 `main` 领先线上两个提交：`a019a09`（全功能 + Phase 2 备份）、`eb0a91c`（Day 12 回归记录 + 色值清理）。要还原到备份节点用 `git reset --hard a019a09`。
 
 ## 0. 一句话接手
 
 进度唯一权威源是 `.trae/specs/ux-revamp/tasks.md`——**Task 1~14 已全部 completed**（含番茄钟、云同步、全量回归、性能优化、PWA/备份/日历导出、今日三件+计划日期），不要重做。
 
-当前处于 **spec 之外的「Phase 2 视觉收口」收尾阶段**（详见 PROCESS.md 的 Day 10 / Day 11）。下一步是 **Phase 2 全量回归走查**，见第 3 节。
+当前 **Phase 2 视觉收口与全量回归走查均已完成**（详见 PROCESS.md 的 Day 10–12），无阻塞。下一步只剩部署（需确认）与延后项，见第 3 节。
 
 ## 1. 启动与构建
 
@@ -46,10 +46,18 @@ PowerShell 5 注意：不支持 `&&`，用 `;`；npm 必须写 `npm.cmd`（`npm.
 - 根因：`Mascot2D.vue` 里小幽灵 `gs.x/gs.y` 渲染时无视口钳制，被拖出屏或跟随大吉祥物贴墙时飘出边界。修复：渲染层把最终定位坐标 clamp 在视口内（约 L903-908）。已用注入 PointerEvent 复现并验证四方向拖出都贴边可见。
 - `src/style.css` 残留粉色清理 14 处（阴影、浅粉/浅黄背景、渐变、toast 文字、投影、focus 环、装饰亮线）。
 
+### 已完成：Phase 2 全量回归走查（2026-12-08）
+
+- 卡片 / 列表 / 日历 / 贴墙四视图 + 详情 / 新建两弹层，paper、night 双主题逐张截图核对：视觉统一、无粉色残留、无错位。
+- 控制台 0 error；构建 exit 0。截图 18 张在 `.screenshots/day12/`（未入库）。
+- 顺手收尾：`style.css` 的 `.streak-badge` 粉渐变、热力图基础色阶改读主题变量；今日进度槽 / 统计条槽由奶油色改读 `--border`，修掉夜间发亮。
+- 记录详见 PROCESS.md Day 12；色值清理与文档同步在提交 `eb0a91c`。
+
 ### 下一步（按优先级）
 
-1. **Phase 2 全量回归走查**：卡片 / 列表 / 日历 / 贴墙四视图 + 详情 / 新建两弹层，截图过一遍，核对视觉统一、无粉色残留、无错位。⚠️ 浏览器 tab 在后台会被节流（截图报 "renderer is throttled"、CSS transition 冻结、颜色读数卡在起始值），**截图 / 读计算样式前必须把浏览器窗口放前台**。
-2. 延后项（收益一般或需设计确认，别主动做）：
+1. **部署上线**（需用户明确确认）：`deploy.cmd` 会构建、push 并覆盖线上；当前线上仍是 `af1bbf0`。
+2. 数据双保险：应用「设置 → 导出备份」存一份 JSON 到磁盘（localStorage 本身与 AI 账号无关）。
+3. 延后项（收益一般或需设计确认，别主动做）：
    - 模块在卡内自由摆位（存 `moduleLayout` 坐标）
    - 移动端贴墙：当前按 UA 隐藏入口，需补触摸拖拽体验
    - 夜间模式下 `App.vue` MOODS 马卡龙情绪色对比度复查（内容语义色，改动需谨慎）
@@ -87,4 +95,4 @@ PowerShell 5 注意：不支持 `&&`，用 `;`；npm 必须写 `npm.cmd`（`npm.
 
 ## 7. 建议给新对话的第一句话
 
-> 这是一个 Vue3 + Vite 纯前端项目「计划通」。请先读 HANDOFF.md 和 .trae/specs/ux-revamp/tasks.md（Task 1~14 已全部完成，不要重做）。当前在 Phase 2 视觉收口收尾，按 HANDOFF.md 第 3 节做全量回归走查。改动已本地提交备份、未部署。约束：回复中文、每步 `npm.cmd run build` 通过、不删 Mascot2D.vue、emoji 图标统一用 LineIcon、较大改动先确认。
+> 这是一个 Vue3 + Vite 纯前端项目「计划通」。请先读 HANDOFF.md 和 .trae/specs/ux-revamp/tasks.md（Task 1~14 已全部完成，不要重做）。Phase 2 视觉收口与全量回归已完成（PROCESS.md Day 10–12），下一步按 HANDOFF.md 第 3 节处理部署（需确认）与延后项。改动已本地提交（`a019a09`、`eb0a91c`）、未 push、未部署。约束：回复中文、每步 `npm.cmd run build` 通过、不删 Mascot2D.vue、emoji 图标统一用 LineIcon、较大改动先确认。
