@@ -101,6 +101,8 @@ const CLIPS = {
   // 被提起：抓领口/上胸用「提领子」，抓腰腹用「托肚子」
   lifted: { type: 'pose', src: `${MASCOT_BASE}/poses/lifted-collar.webp` },
   liftedBelly: { type: 'pose', src: `${MASCOT_BASE}/poses/lifted-cat.webp` },
+  // 幽灵溜达：自己闲逛横移时裹着床单偷偷飘行，不露脚、带点小坏笑
+  stroll: { type: 'pose', src: `${MASCOT_BASE}/poses/ghost-stroll.webp` },
   // 甩飞：暂时用程序动画（分层原画 + 更强倾斜/拖尾 + 速度线）
   // 以后有序列帧可改成 { type: 'frames', fps: 12, loop: false, frames: [...] }
   swing: { type: 'layered', motion: 'swing' },
@@ -185,6 +187,7 @@ const poseEl = ref(null)
 const headEl = ref(null)
 const legLEl = ref(null)
 const legREl = ref(null)
+const breathEl = ref(null)
 const ghostRootEl = ref(null)
 const windEl = ref(null)
 const fxCssEl = ref(null)
@@ -237,6 +240,8 @@ const st = {
   home: { x: 0, y: 0 },
   target: null,
   lastTouch: 0, leaveWarnAt: 0,
+  faceRight: false, // 幽灵溜达用：原图朝左，向右走时水平镜像
+  strollActive: false, swapStart: -1, // 幽灵形象进出时的闪淡过场
   dragging: false, userMoved: false, downX: 0, downY: 0,
 }
 
@@ -456,6 +461,8 @@ function step(dt) {
     if (st.mode === 'seek' && st.target) {
       const dy = st.target.y - st.y
       const dx = st.target.x - st.x
+      // 朝向跟着移动方向走：原画朝左，往右走时镜像
+      if (Math.abs(dx) > 12) st.faceRight = dx > 0
       st.x += dx * Math.min(1, dt * 3.4)
       st.y += dy * Math.min(1, dt * 3.4)
       st.vx = dx * 3.4
@@ -712,6 +719,9 @@ function step(dt) {
     Math.hypot(st.guard.x - st.x, st.guard.y - st.y) < 30
   ) {
     wantClip = 'sitting'
+  } else if (st.t < (st.strollUntil || 0) && !st.grabbed && CLIPS.stroll) {
+    // 自己溜达的那几秒切成幽灵床单形象，结束自动回到分层立绘
+    wantClip = 'stroll'
   }
   clipPlayer.play(CLIPS[wantClip] ? wantClip : 'idle')
   clipPlayer.update(dt)
@@ -746,6 +756,17 @@ function render() {
   const z = st.z
   const ox = COM.x * kk
   const oy = COM.y * kk
+  // ===== 纯前端增强（档位1 v3：呼吸只作用身体层 + 幅度回归正常） =====
+  // 呼吸：独立正弦，只缩放身体层（头/腿不动 → 不像整图拉扯）；站立+溜达生效
+  const alive = st.mode === 'ground' || st.mode === 'seek'
+  const breatheAmp = st.grabbed ? 0.006 : 0.012
+  const breathe = alive ? Math.sin(st.t * 1.6) * breatheAmp : 0
+  const groundedIdle = st.mode === 'ground' && !st.grabbed
+  const idleSway = groundedIdle ? Math.sin(st.t * 0.6) * 0.018 : 0
+  const pSpeed = Math.hypot(st.pointer.vx, st.pointer.vy)
+  const struggle = (st.mode === 'drag' && st.grabbed)
+    ? Math.sin(st.t * 30) * 0.07 * Math.min(1, pSpeed / 850)
+    : 0
   if (stageEl.value) {
     const shakeX = (Math.random() - 0.5) * st.shake
     const shakeY = (Math.random() - 0.5) * st.shake
@@ -779,7 +800,7 @@ function render() {
       ` perspective(1100px)` +
       ` rotateX(${(st.camY + shakeY).toFixed(4)}rad)` +
       ` rotateY(${(st.camX + shakeX).toFixed(4)}rad)` +
-      ` rotate(${(st.rot + sitSway + st.lean * LEAN_TILT).toFixed(4)}rad) scale(${z.toFixed(3)})`
+      ` rotate(${(st.rot + sitSway + st.lean * LEAN_TILT + idleSway + struggle).toFixed(4)}rad) scale(${z.toFixed(3)})`
     const sp = Math.hypot(st.vx, st.vy)
     const blur = st.grabbed || st.mode === 'seek' ? 0 : Math.min(1.1, Math.max(0, (sp - 700) / 1400))
     const f = blur > 0.12 ? `blur(${blur.toFixed(2)}px)` : ''
@@ -789,6 +810,26 @@ function render() {
     const sy = st.sq
     const sx = 1 + (1 - sy) * 0.6
     innerEl.value.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`
+  }
+  // 呼吸：包裹层整体 scaleY（支点在胸部），分层+单图一起动 → 无层间接缝
+  if (breathEl.value) {
+    breathEl.value.style.transform = `scaleY(${(1 + breathe).toFixed(4)})`
+  }
+  // 幽灵形象进出：做一次快速闪淡过场，避免女仆装和白床单两种轮廓长时间叠影
+  const curClipSrc = (clipPlayer.clip && clipPlayer.clip.src) || ''
+  const strollNow = curClipSrc.indexOf('ghost-stroll') >= 0
+  if (strollNow !== st.strollActive) {
+    st.strollActive = strollNow
+    st.swapStart = st.t
+  }
+  if (stageEl.value) {
+    let so = 1
+    if (st.swapStart >= 0) {
+      const el = st.t - st.swapStart
+      if (el < 0.46) so = 0.18 + Math.abs(el / 0.23 - 1) * 0.82
+      else st.swapStart = -1
+    }
+    stageEl.value.style.opacity = so < 0.999 ? so.toFixed(3) : ''
   }
   // 动作片段渲染：图片层（pose / frames）与分层原画交叉淡入
   const useImage = clipPlayer.useImage
@@ -803,13 +844,16 @@ function render() {
     // 淡出的 140ms 里 img 会显示 broken 占位符——保留最后一张有效图即可平滑淡出。
     // 每个 clip 可配 align：x/y 按原画布像素偏移，scale 缩放，用于换图后微调对齐
     const al = clipPlayer.clip && clipPlayer.clip.align
+    // 幽灵溜达图原画朝左，向右移动时水平镜像，避免"倒着飘"
+    const isStrollClip = !!(clipPlayer.clip && clipPlayer.clip.src && clipPlayer.clip.src.indexOf('ghost-stroll') >= 0)
+    const flipX = isStrollClip && st.faceRight ? -1 : 1
+    let poseTr = ''
     if (al) {
       const kzA = kk * z
-      const tr = `translate(${((al.x || 0) * kzA).toFixed(2)}px, ${((al.y || 0) * kzA).toFixed(2)}px) scale(${al.scale || 1})`
-      if (poseEl.value.style.transform !== tr) poseEl.value.style.transform = tr
-    } else if (poseEl.value.style.transform) {
-      poseEl.value.style.transform = ''
+      poseTr = `translate(${((al.x || 0) * kzA).toFixed(2)}px, ${((al.y || 0) * kzA).toFixed(2)}px) scale(${al.scale || 1})`
     }
+    if (flipX === -1) poseTr = (poseTr ? poseTr + ' ' : '') + 'scaleX(-1)'
+    if (poseEl.value.style.transform !== poseTr) poseEl.value.style.transform = poseTr
     const o = useImage ? '1' : '0'
     if (poseEl.value.style.opacity !== o) poseEl.value.style.opacity = o
   }
@@ -856,8 +900,11 @@ function render() {
     const gh = GHOST.h * scale
     const bobX = gs.grabbed ? 0 : Math.sin(gs.bobT) * (TUNE.ghost.bobAmpX + gs.worry * TUNE.ghost.bobAmpWorry)
     const bobY = gs.grabbed ? 0 : Math.sin(gs.bobT * 1.55 + 1.2) * (TUNE.ghost.bobAmpY + gs.worry * TUNE.ghost.bobAmpWorryY)
+    // 视口钳制：跟随/拖拽坐标本身没有边界，小幽灵会被带到屏幕外而“消失”，这里把最终位置钳在视口内
+    const gx = clamp(gs.x - gw / 2 + bobX, 0, window.innerWidth - gw)
+    const gy = clamp(gs.y - gh / 2 + bobY, 0, window.innerHeight - gh)
     ghostRootEl.value.style.transform =
-      `translate3d(${(gs.x - gw / 2 + bobX).toFixed(2)}px, ${(gs.y - gh / 2 + bobY).toFixed(2)}px, 0)` +
+      `translate3d(${gx.toFixed(2)}px, ${gy.toFixed(2)}px, 0)` +
       ` scale(${scale.toFixed(4)})`
     const hide = clipPlayer.useImage && clipPlayer.clip && clipPlayer.clip.hideGhost
     const o = hide ? '0' : '1'
@@ -1135,12 +1182,16 @@ function wander() {
   if (st.sleeping) return
   if (Math.abs(st.lean) > 0.3) return // 正在靠墙发呆，不要自己走开
   if (st.t - st.lastTouch < 7) return
+  // 正坐在座位/按钮上时先起身，否则落地逻辑会按 st.guard 把她拉回原位，看起来只换了图没走动
+  if (st.guard || st.mode === 'guard') releaseGuard()
   const h = st.home
-  const tx = clamp(h.x + (Math.random() * 160 - 80), 90, window.innerWidth - 90)
+  const tx = clamp(h.x + (Math.random() * 280 - 140), 90, window.innerWidth - 90)
   st.target = footToCom({ x: tx, y: h.y })
   st.mode = 'seek'
+  // 去程 + 停留 + 回家整段溜达都保持幽灵形象（总时长收紧到约 4 秒）
+  st.strollUntil = st.t + 4.2
   later(() => {
-    if (!st.grabbed && st.mode === 'seek') {
+    if (!st.grabbed && (st.mode === 'seek' || st.mode === 'ground')) {
       st.target = footToCom(st.home)
       st.mode = 'seek'
     }
@@ -1257,6 +1308,7 @@ const bubbleText = computed(() => props.bubble)
         <div class="p2-wind" ref="windEl" aria-hidden="true">
           <span></span><span></span><span></span>
         </div>
+        <div class="p2-breath" ref="breathEl">
         <div class="p2-layers" ref="layersEl">
           <div class="p2-wrap p2-leg-l" ref="legLEl">
             <img class="p2-layer" :src="SRC.legL" alt="" draggable="false" />
@@ -1272,7 +1324,6 @@ const bubbleText = computed(() => props.bubble)
             <div class="p2-mouth" ref="mouthEl"></div>
             <div class="p2-blush p2-blush-l"></div>
             <div class="p2-blush p2-blush-r"></div>
-            <div class="p2-zzz"><span>z</span><span>z</span></div>
             <img
               v-for="e in activeExprs"
               :key="e.id"
@@ -1286,6 +1337,7 @@ const bubbleText = computed(() => props.bubble)
         </div>
         <!-- 动作图片层：pose / frames 片段在此播放，src 由播放器直接更新 -->
         <img class="p2-pose" ref="poseEl" alt="" draggable="false" />
+        </div>
         <div class="p2-fx">
           <img
             v-for="f in activeFx"

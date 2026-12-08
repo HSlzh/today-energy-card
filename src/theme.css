@@ -1,0 +1,916 @@
+/* ===== 双主题：B 纸墨（白天）/ C 夜间专注（深色） ===== */
+
+:root,
+:root[data-app-theme="paper"] {
+  --primary: #5f7f63;
+  --primary-dark: #49664d;
+  --primary-soft: #e7efe4;
+  --primary-ink: #3f5b42;
+  --bg: #f2efe7;
+  --card-bg: #fffdf4;
+  --surface: #fffdf4;
+  --text: #23211e;
+  --text-light: #7c766b;
+  --border: #ded8c8;
+  --accent: #c79a2e;
+  --accent-soft: #f3ead0;
+  --btn-text: #fffdf4;
+  --shadow: 0 10px 26px rgba(60, 55, 45, .08);
+  --shadow-sm: 0 1px 0 rgba(60, 55, 45, .05);
+  --font-display: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+  --font-body: "PingFang SC", "Microsoft YaHei", sans-serif;
+  color-scheme: light;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-app-theme="night"] {
+  --primary: #b794f4;
+  --primary-dark: #a07ded;
+  --primary-soft: rgba(183, 148, 244, .18);
+  --primary-ink: #d8c4ff;
+  --bg: #0e0f1c;
+  --card-bg: rgba(255, 255, 255, .07);
+  --surface: #15172b;
+  --text: #f2eeff;
+  --text-light: #a29cb8;
+  --border: rgba(255, 255, 255, .13);
+  --accent: #ffb4a2;
+  --accent-soft: rgba(255, 180, 162, .14);
+  --btn-text: #1b1233;
+  --shadow: 0 18px 44px rgba(0, 0, 0, .38);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, .25);
+  --font-display: "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "PingFang SC", "Microsoft YaHei", sans-serif;
+  color-scheme: dark;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-app-theme="paper"] body {
+  background:
+    radial-gradient(900px 520px at 100% 0%, #f7e9d8 0%, transparent 55%),
+    radial-gradient(760px 480px at 0% 30%, #eceee2 0%, transparent 55%),
+    var(--bg);
+  color: var(--text);
+}
+
+:root[data-app-theme="night"] body {
+  background:
+    radial-gradient(1.2px 1.2px at 18% 12%, rgba(255,255,255,.65), transparent 60%),
+    radial-gradient(1px 1px at 72% 8%, rgba(255,255,255,.5), transparent 60%),
+    radial-gradient(1.4px 1.4px at 86% 30%, rgba(255,255,255,.38), transparent 60%),
+    radial-gradient(1px 1px at 34% 38%, rgba(255,255,255,.3), transparent 60%),
+    radial-gradient(1px 1px at 62% 52%, rgba(255,255,255,.26), transparent 60%),
+    radial-gradient(120% 70% at 84% 0%, rgba(183, 148, 244, .22), transparent 60%),
+    radial-gradient(90% 50% at 0% 100%, rgba(255, 180, 162, .10), transparent 60%),
+    linear-gradient(180deg, #191b33 0%, #121426 48%, #0e0f1c 100%);
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+/* ===== 卡片页 ===== */
+.energy-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+:root[data-app-theme="paper"] .energy-card {
+  border-radius: 18px;
+}
+
+:root[data-app-theme="paper"] .energy-card::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 64px;
+  height: 16px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(214, 196, 150, .34);
+  border: 1px solid rgba(180, 160, 120, .22);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+:root[data-app-theme="paper"] .header h1,
+:root[data-app-theme="paper"] .card-text,
+:root[data-app-theme="paper"] .settings-header h2 {
+  font-family: var(--font-display);
+}
+
+:root[data-app-theme="paper"] .card-text {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+:root[data-app-theme="night"] .energy-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .035));
+  border-color: var(--border);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+}
+
+.card-mood-label {
+  background: var(--primary-soft);
+  color: var(--text);
+}
+
+.card-mood-label::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--mood-color, var(--primary));
+  vertical-align: 1px;
+}
+
+/* 主按钮在夜间用深色字，避免紫底白字发灰 */
+.btn-complete,
+.fab,
+.btn-add,
+.btn-add-small,
+.mode-switch button.active,
+.filter-tabs button.active,
+.nav-btn:hover:not(:disabled) {
+  color: var(--btn-text);
+}
+
+:root[data-app-theme="night"] .streak-badge {
+  background: linear-gradient(135deg, rgba(183, 148, 244, .42), rgba(255, 180, 162, .28));
+  color: #f2eeff;
+}
+
+:root[data-app-theme="paper"] .streak-badge {
+  background: linear-gradient(135deg, #e7efe4, #f3ead0);
+  color: #49664d;
+  border: 1px solid #d8d0bc;
+}
+
+/* 小幽保留为品牌灵魂，不再隐藏；只在列表/日历视图收起浮游小幽灵避免遮挡 */
+
+:root[data-app-theme="paper"] .view-list .p2-ghost-root,
+:root[data-app-theme="paper"] .view-calendar .p2-ghost-root,
+:root[data-app-theme="night"] .view-list .p2-ghost-root,
+:root[data-app-theme="night"] .view-calendar .p2-ghost-root {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+:root[data-app-theme="paper"] .cal-today,
+:root[data-app-theme="night"] .cal-today {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+:root[data-app-theme="night"] .cal-today {
+  color: var(--primary);
+}
+
+:root[data-app-theme="paper"] .cal-cell.today,
+:root[data-app-theme="night"] .cal-cell.today {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+:root[data-app-theme="paper"] .cal-cell.today .cal-day-num {
+  color: var(--primary-ink);
+}
+
+:root[data-app-theme="night"] .cal-cell.today .cal-day-num {
+  color: var(--primary);
+}
+
+/* 顶栏按钮用线性图标时保持居中 */
+.gear-btn {
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-light);
+}
+
+/* ===== 设置页 ===== */
+.settings-sheet {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.settings-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-label {
+  margin: 2px 0 8px;
+  font-size: 11px;
+  color: var(--text-light);
+}
+
+.theme-picker {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  margin-bottom: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+}
+
+.theme-picker button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-light);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+
+.theme-picker button.active {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-weight: 600;
+}
+
+:root[data-app-theme="night"] .theme-picker button.active {
+  color: var(--primary);
+}
+
+.cap-item {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.cap-item.on {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.cap-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-size: 0;
+}
+
+:root[data-app-theme="night"] .cap-icon {
+  color: var(--primary);
+}
+
+.pomo-config {
+  background: var(--primary-soft);
+  border-color: var(--border);
+}
+
+.pomo-config-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary-ink);
+}
+
+:root[data-app-theme="night"] .pomo-config-title {
+  color: var(--primary);
+}
+
+.pomo-config-row input[type="number"] {
+  background: var(--card-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.cap-switch {
+  background: var(--border);
+}
+
+.cap-switch.on {
+  background: var(--primary);
+}
+
+.data-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.data-btn:hover {
+  background: var(--primary-soft);
+}
+
+.backup-box,
+.cloud-box {
+  background: var(--card-bg);
+  border-color: var(--border);
+}
+
+.summary-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 夜间：输入框、下拉与滚动条基础适配 */
+:root[data-app-theme="night"] .field-input,
+:root[data-app-theme="night"] .add-form textarea,
+:root[data-app-theme="night"] .search-box input {
+  background: rgba(255, 255, 255, .06);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+:root[data-app-theme="night"] ::placeholder {
+  color: #8f89a6;
+}
+
+/* ===== 添加表单：作为底部浮层必须用实色背景 ===== */
+/* 夜间 --card-bg 是半透明玻璃，直接复用会让卡片内容透出来（穿模） */
+.add-form {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+:root[data-app-theme="night"] .add-form textarea {
+  background: rgba(255, 255, 255, .06);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.add-form .due-picker input[type="date"] {
+  background: var(--card-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* ===== 任务模块：详情面板里的点选装卸 ===== */
+.module-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+
+.module-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text-light);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, color .18s;
+}
+
+.module-chip.on {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+:root[data-app-theme="night"] .module-chip.on {
+  color: var(--primary);
+}
+
+.module-chip.all {
+  border-style: dashed;
+}
+
+/* ===== 任务卡底部：这张卡自己的模块装卸条 ===== */
+.card-module-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.card-module-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-light);
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+  opacity: .55;
+  transition: opacity .18s, background .18s, border-color .18s, color .18s;
+}
+
+/* 空插槽：明确告诉用户「这里可以插东西」 */
+.card-module-btn.empty {
+  border-style: dashed;
+  opacity: .85;
+}
+
+.card-module-btn.empty .slot-plus {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--primary);
+  opacity: .7;
+}
+
+.card-module-btn.empty:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+/* 已装模块用高对比实心块，作为卡片上的视觉焦点 */
+.card-module-btn.on {
+  opacity: 1;
+  background: #1f1f1c;
+  border-color: #1f1f1c;
+  color: #f5f2e8;
+}
+
+:root[data-app-theme="night"] .card-module-btn.on {
+  background: #d7ff3e;
+  border-color: #d7ff3e;
+  color: #12131c;
+}
+
+.card-module-btn:hover {
+  opacity: 1;
+}
+
+.card-module-btn.dragging {
+  opacity: .35;
+  cursor: grabbing;
+}
+
+/* ===== 工业风第一层：卡片直角硬边 + 等宽标签 + 硬投影 ===== */
+:root[data-app-theme="paper"] .energy-card,
+:root[data-app-theme="night"] .energy-card {
+  border-radius: 3px;
+  box-shadow: 5px 5px 0 rgba(35, 33, 30, .14);
+}
+
+:root[data-app-theme="night"] .energy-card {
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, .45);
+}
+
+/* 工业风不要纸胶带 */
+:root[data-app-theme="paper"] .energy-card::before {
+  display: none;
+}
+
+/* 标签、模块、进度等小字统一等宽，形成骨架感 */
+.card-mood-label,
+.card-repeat,
+.card-due-badge,
+.card-module-btn,
+.subtask-title,
+.card-more-toggle {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  letter-spacing: .02em;
+}
+
+/* 便利贴同步直角硬边 */
+.board-item.mode-compact {
+  border-radius: 3px;
+  box-shadow: 5px 5px 0 rgba(35, 33, 30, .14);
+}
+
+:root[data-app-theme="night"] .board-item.mode-compact {
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, .45);
+}
+
+/* ===== 工业风图标：卡片内统一线性图标，去掉 emoji ===== */
+.card-edit {
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-light);
+}
+
+.card-edit:hover {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  transform: none;
+}
+
+.card-repeat,
+.card-due-badge,
+.card-due,
+.card-focus-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-repeat svg,
+.card-due-badge svg,
+.card-due svg,
+.card-focus-total svg {
+  flex: 0 0 auto;
+  opacity: .9;
+}
+
+/* ===== 列表视图工业风：直角硬边、等宽、去粉色 ===== */
+.list-mode .stats-bar {
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  box-shadow: 4px 4px 0 rgba(35, 33, 30, .12);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .02em;
+}
+:root[data-app-theme="night"] .list-mode .stats-bar {
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .4);
+}
+
+.list-mode .filter-tabs button {
+  border-radius: 2px;
+  border: 1px solid transparent;
+}
+.list-mode .filter-tabs button.active {
+  background: #1f1f1c;
+  color: #f5f2e8;
+}
+:root[data-app-theme="night"] .list-mode .filter-tabs button.active {
+  background: #d7ff3e;
+  color: #12131c;
+}
+
+/* 列表任务行 */
+.list-mode .task-card {
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  box-shadow: 4px 4px 0 rgba(35, 33, 30, .10);
+}
+:root[data-app-theme="night"] .list-mode .task-card {
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .38);
+}
+
+.list-mode .task-check { color: var(--primary); }
+.list-mode .task-check .circle { border-radius: 2px; border-width: 1.5px; }
+.list-mode .task-card.completed .task-check { color: #1f1f1c; }
+:root[data-app-theme="night"] .list-mode .task-card.completed .task-check { color: #d7ff3e; }
+
+.list-mode .task-mood,
+.list-mode .task-chip,
+.list-mode .task-due,
+.list-mode .task-focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 2px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .02em;
+}
+.list-mode .task-chip { background: var(--primary-soft); color: var(--primary-ink); }
+:root[data-app-theme="night"] .list-mode .task-chip { color: var(--primary); }
+.list-mode .task-focus { background: var(--primary-soft); color: var(--primary-ink); }
+:root[data-app-theme="night"] .list-mode .task-focus { color: var(--primary); }
+
+/* 置顶 / 删除：线性图标按钮 */
+.list-mode .task-pin,
+.list-mode .task-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text-light);
+  opacity: 1;
+  filter: none;
+}
+.list-mode .task-pin { opacity: .4; }
+.list-mode .task-pin:hover { opacity: .9; background: var(--primary-soft); }
+.list-mode .task-pin.on {
+  opacity: 1;
+  background: #1f1f1c;
+  border-color: #1f1f1c;
+  color: #d7ff3e;
+}
+:root[data-app-theme="night"] .list-mode .task-pin.on {
+  background: #d7ff3e;
+  border-color: #d7ff3e;
+  color: #12131c;
+}
+.list-mode .task-delete:hover { background: transparent; color: var(--primary); }
+
+/* 搜索框 */
+.list-mode .search-wrap { position: relative; }
+.list-mode .search-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-light);
+  pointer-events: none;
+}
+.list-mode .search-input { padding-left: 36px; border-radius: 2px; }
+.list-mode .search-input:focus { box-shadow: 3px 3px 0 var(--primary-soft); }
+
+/* 筛选 chip / 面板：去粉色 */
+.list-mode .filter-chip {
+  border-radius: 2px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .02em;
+}
+:root[data-app-theme="night"] .list-mode .filter-chip { color: var(--primary); }
+
+.list-mode .filter-toggle,
+.list-mode .filter-panel,
+.list-mode .chip-row button { border-radius: 2px; }
+.list-mode .chip-row button.active {
+  background: #1f1f1c;
+  border-color: #1f1f1c;
+  color: #f5f2e8;
+}
+:root[data-app-theme="night"] .list-mode .chip-row button.active {
+  background: #d7ff3e;
+  border-color: #d7ff3e;
+  color: #12131c;
+}
+.list-mode .filter-badge { border-radius: 2px; }
+.list-mode .pick-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+/* ===== 热力图色阶：跟随主题 ===== */
+:root[data-app-theme="paper"] {
+  --heat-0: #efe9df;
+  --heat-1: #c9d8c4;
+  --heat-2: #8faf86;
+  --heat-3: #49664d;
+}
+:root[data-app-theme="night"] {
+  --heat-0: rgba(255, 255, 255, .06);
+  --heat-1: rgba(183, 148, 244, .22);
+  --heat-2: rgba(183, 148, 244, .5);
+  --heat-3: #b794f4;
+}
+
+/* ===== 日历视图工业风 ===== */
+.cal-nav { border-radius: 2px; }
+.cal-today {
+  border-radius: 2px;
+  background: var(--primary-soft);
+}
+.cal-weekdays {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .02em;
+}
+.cal-cell { border-radius: 3px; }
+.cal-cell.today { background: var(--primary-soft); }
+.cal-day-panel { border-radius: 3px; }
+.cal-day-task {
+  border-radius: 3px;
+  background: var(--primary-soft);
+}
+.cal-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  color: var(--primary);
+}
+.cal-task-mood {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  padding: 0;
+}
+.cal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== 数据统计工业风：去粉色，跟随主题 ===== */
+.heatmap { border-radius: 3px; }
+.heat-scale .lv0 { background: var(--heat-0); }
+.heat-scale .lv1 { background: var(--heat-1); }
+.heat-scale .lv2 { background: var(--heat-2); }
+.heat-scale .lv3 { background: var(--heat-3); }
+.week-bars { color: var(--primary); }
+.trend-bar { background: var(--primary) !important; }
+.insight-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.insight-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.stats-sheet .settings-footer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.stats-sheet .settings-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* ===== 详情 / 新建 / 引导弹层 工业风 ===== */
+.settings-sheet {
+  border-radius: 3px;
+  box-shadow: 6px 6px 0 rgba(35, 33, 30, .16);
+}
+:root[data-app-theme="night"] .settings-sheet {
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, .5);
+}
+
+.settings-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* 输入框与小控件：直角 */
+.field-input,
+.field-textarea,
+.tag-input,
+.weekday-btn,
+.repeat-btn {
+  border-radius: 3px;
+}
+
+.mini-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+}
+
+/* 关闭/删除小图标按钮：居中线性图标 */
+.tag-x,
+.draft-sub-x,
+.quick-chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 子任务勾选框：方形 + 线性对勾 */
+.detail-sheet .subtask-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+}
+
+/* someday 按钮与主按钮：图标文字对齐 */
+.someday-btn,
+.btn-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+/* 累计天数徽章内图标对齐 */
+.streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 贴纸 / 模块 chip 直角 */
+.sticker-btn,
+.module-chip,
+.quick-chip,
+.tag-pill {
+  border-radius: 3px;
+}
+
+/* mood picker 按钮直角 */
+.mood-picker button {
+  border-radius: 3px;
+}
+
+/* 新建表单底部浮层：直角硬边 */
+.add-form {
+  border-radius: 3px;
+  box-shadow: 0 -4px 0 rgba(35, 33, 30, .06), 6px 6px 0 rgba(35, 33, 30, .12);
+}
+:root[data-app-theme="night"] .add-form {
+  box-shadow: 0 -4px 0 rgba(0, 0, 0, .3), 6px 6px 0 rgba(0, 0, 0, .45);
+}
+
+/* 引导卡片：去粉色投影，改主题色 */
+.onboarding-card {
+  border-radius: 3px;
+}
+.ob-next {
+  border-radius: 3px;
+  box-shadow: 4px 4px 0 rgba(35, 33, 30, .15);
+}
+:root[data-app-theme="night"] .ob-next {
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .45);
+}
+
+/* ===== 贴墙画布：网格底纹，强化「墙」的感觉 ===== */
+:root[data-app-theme="paper"] {
+  --board-grid: rgba(35, 33, 30, .06);
+  --board-grid-strong: rgba(35, 33, 30, .1);
+}
+:root[data-app-theme="night"] {
+  --board-grid: rgba(255, 255, 255, .05);
+  --board-grid-strong: rgba(255, 255, 255, .09);
+}
+
+.board-canvas {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--board-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--board-grid) 1px, transparent 1px),
+    linear-gradient(var(--board-grid-strong) 1px, transparent 1px),
+    linear-gradient(90deg, var(--board-grid-strong) 1px, transparent 1px);
+  background-size: 28px 28px, 28px 28px, 140px 140px, 140px 140px;
+}
+
+/* 贴墙工具栏：直角硬边 */
+.board-toolbar {
+  border-radius: 3px;
+  box-shadow: 4px 4px 0 rgba(35, 33, 30, .12);
+}
+:root[data-app-theme="night"] .board-toolbar {
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .4);
+}
+.board-toolbar button {
+  border-radius: 2px;
+}
+
+/* ===== 主按钮 / FAB / 顶栏：统一工业风 ===== */
+.fab,
+.btn-add,
+.btn-complete,
+.btn-add-small {
+  border-radius: 3px;
+  box-shadow: 4px 4px 0 rgba(35, 33, 30, .18);
+}
+:root[data-app-theme="night"] .fab,
+:root[data-app-theme="night"] .btn-add,
+:root[data-app-theme="night"] .btn-complete,
+:root[data-app-theme="night"] .btn-add-small {
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .45);
+}
+
+.btn-cancel,
+.data-btn,
+.gear-btn {
+  border-radius: 3px;
+}
+
+/* 顶栏视图切换 / 筛选 tab：直角 */
+.mode-switch button,
+.filter-tabs button {
+  border-radius: 2px;
+}

@@ -2,15 +2,32 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#ff8fa3" />
+    <meta name="theme-color" content="#F2EFE7" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="计划通" />
     <meta name="description" content="计划通 —— 计划通了，事儿就顺了。让任务像翻一张卡片那样轻松。" />
+    <script>
+      // 首屏前应用主题，避免纸墨/夜间切换时闪白
+      (function () {
+        try {
+          var raw = localStorage.getItem('today-energy-card-settings')
+          var mode = raw ? (JSON.parse(raw).theme || 'paper') : 'paper'
+          var night = mode === 'night' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.dataset.appTheme = night ? 'night' : 'paper'
+        } catch (e) {
+          document.documentElement.dataset.appTheme = 'paper'
+        }
+      })()
+    </script>
     <title>计划通 · 计划通了，事儿就顺了</title>
-    <script type="module" crossorigin src="./assets/index-BYFoS3c-.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D3NyLVCc.css">
   </head>
   <body>
     <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
