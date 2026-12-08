@@ -1,12 +1,15 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onUnmounted, defineAsyncComponent, provide } from 'vue'
+import { gsap } from 'gsap'
 import BrandLogo from './components/BrandLogo.vue'
 import Mascot from './components/Mascot2D.vue'
 import Onboarding from './components/Onboarding.vue'
 import FocusTimer from './components/FocusTimer.vue'
 import TaskCard from './components/TaskCard.vue'
+import StickerIcon from './components/StickerIcon.vue'
 import LineIcon from './components/LineIcon.vue'
 import { useStats } from './composables/useStats'
+import { STICKER_KEYS, isStickerKey } from './lib/stickers'
 import {
   formatFocus, formatClock, dueDiffDays, formatDue, dueClass,
   subtaskDone, subtaskPct, tsToDateInput, dayKey,
@@ -77,8 +80,8 @@ const SORT_MODES = [
   { key: 'manual', label: '手动排序', emoji: '🔀' },
 ]
 
-// ===== 贴纸池（给单个任务装扮） =====
-const STICKERS = ['🍀','⭐','🌙','☀️','🍜','📚','💡','🎧','🧠','🔥','🌸','🐱','🐟','☕','🎮','🏃','💻','📝','🍰','🌊']
+// ===== 自绘贴纸池（统一印章风格，替代系统 emoji） =====
+const STICKERS = STICKER_KEYS
 
 // ===== 完成夸奖语 =====
 const PRAISES = [
@@ -139,6 +142,9 @@ const unlockedAchievements = ref([])
 
 // ===== 品牌启动页 + 吉祥物互动 =====
 const showSplash = ref(true)
+const splashLogoEl = ref(null)
+const splashTitleEl = ref(null)
+const splashSloganEl = ref(null)
 const onboardingVisible = ref(false)
 const mascotBubble = ref('')
 const mascotHappy = ref(false)
@@ -471,6 +477,19 @@ const scheduleBackup = () => {
 }
 watch([tasks, unlockedAchievements], scheduleBackup, { deep: true })
 
+// 启动页：印章落下 + 标题浮现（GSAP 时间线）
+const playSplash = () => {
+  if (!splashLogoEl.value) return
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  gsap.set(splashLogoEl.value, { transformOrigin: '50% 55%' })
+  gsap.timeline({ delay: 0.1 })
+    .fromTo(splashLogoEl.value, { scale: 1.55, rotate: -14, opacity: 0 }, { duration: 0.34, scale: 1, rotate: 0, opacity: 1, ease: 'power4.in' })
+    .to(splashLogoEl.value, { scale: 0.93, duration: 0.08, ease: 'power2.out' })
+    .to(splashLogoEl.value, { scale: 1, duration: 0.45, ease: 'elastic.out(1, 0.5)' })
+    .fromTo(splashTitleEl.value, { y: 16, opacity: 0 }, { duration: 0.45, y: 0, opacity: 1, ease: 'power3.out' }, '-=0.3')
+    .fromTo(splashSloganEl.value, { y: 10, opacity: 0 }, { duration: 0.4, y: 0, opacity: 1, ease: 'power3.out' }, '-=0.28')
+}
+
 onMounted(() => {
   loadTasks()
   loadAchievements()
@@ -488,6 +507,7 @@ onMounted(() => {
     if (!localStorage.getItem('today-energy-card-onboarded')) onboardingVisible.value = true
   }, 2100)
   nextTick(syncGuard)
+  playSplash()
   window.addEventListener('resize', syncGuard)
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('beforeunload', flushTimer)
@@ -2155,9 +2175,9 @@ const onKeydown = (e) => {
     <!-- 品牌启动页 -->
     <Transition name="splash">
       <div v-if="showSplash" class="splash">
-        <BrandLogo :size="104" class="splash-logo" />
-        <h1 class="splash-title">计划通</h1>
-        <p class="splash-slogan">计划通了，事儿就顺了</p>
+        <div ref="splashLogoEl" class="splash-logo"><BrandLogo :size="104" /></div>
+        <h1 ref="splashTitleEl" class="splash-title">计划通</h1>
+        <p ref="splashSloganEl" class="splash-slogan">计划通了，事儿就顺了</p>
       </div>
     </Transition>
 
@@ -2165,7 +2185,7 @@ const onKeydown = (e) => {
     <header class="header">
       <div class="header-top">
         <div class="brand">
-          <BrandLogo :size="30" />
+          <BrandLogo :size="30" interactive />
           <h1>计划通</h1>
         </div>
         <div class="header-right">
@@ -2345,7 +2365,10 @@ const onKeydown = (e) => {
 
         <div class="task-body" @click="openDetail(task)">
           <p class="task-text">
-            <span v-if="task.emoji" class="task-emoji">{{ task.emoji }}</span>
+            <span v-if="task.emoji" class="task-emoji">
+              <StickerIcon v-if="isStickerKey(task.emoji)" :name="task.emoji" :size="14" />
+              <template v-else>{{ task.emoji }}</template>
+            </span>
             {{ task.text }}
           </p>
           <div class="task-meta">
@@ -2450,7 +2473,10 @@ const onKeydown = (e) => {
             @pointerdown.stop="startCardDrag($event, task)"
           >
             <template v-if="boardCardMode === 'compact'">
-              <div class="note-emoji">{{ task.emoji || task.moodEmoji }}</div>
+              <div class="note-emoji">
+                <StickerIcon v-if="isStickerKey(task.emoji)" :name="task.emoji" :size="34" />
+                <template v-else>{{ task.emoji || task.moodEmoji }}</template>
+              </div>
               <p class="note-text">{{ task.text }}</p>
               <div class="note-foot">
                 <span class="note-mood">{{ task.moodLabel }}</span>
@@ -2589,7 +2615,10 @@ const onKeydown = (e) => {
             class="sticker-btn"
             :class="{ active: detailTask.emoji === st }"
             @click="detailTask.emoji = st"
-          >{{ st }}</button>
+            :title="st"
+          >
+            <StickerIcon :name="st" :size="22" :lit="detailTask.emoji === st" />
+          </button>
         </div>
 
         <!-- 已装功能：只显示这个任务装了的 -->

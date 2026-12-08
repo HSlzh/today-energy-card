@@ -1,7 +1,9 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import LineIcon from './LineIcon.vue'
+import StickerIcon from './StickerIcon.vue'
 import { tsToDateInput } from '../lib/taskUtils'
+import { isStickerKey } from '../lib/stickers'
 
 // ===== 任务卡组件：按「这个任务自己装了哪些模块」渲染 =====
 // 只负责渲染一张卡；导航、操作按钮、计时器仍在 App.vue
@@ -192,7 +194,10 @@ const onModuleDrop = (e, targetKey) => {
     </button>
 
     <!-- === 固定内容区 === -->
-    <div class="card-mood-emoji">{{ task.emoji || task.moodEmoji }}</div>
+    <div class="card-mood-emoji">
+      <StickerIcon v-if="isStickerKey(task.emoji)" :name="task.emoji" :size="54" />
+      <template v-else>{{ task.emoji || task.moodEmoji }}</template>
+    </div>
     <p class="card-text">{{ task.text }}</p>
 
     <div class="card-badges">

@@ -1440,18 +1440,19 @@ body {
 
 .sticker-btn {
   width: 38px; height: 38px;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  background: var(--card-bg);
-  font-size: 18px;
+  border: 1px dashed var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--text-light);
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   transition: all 0.15s;
   padding: 0;
 }
 
-.sticker-btn:hover { transform: translateY(-2px); }
-.sticker-btn.active { border-color: var(--primary); background: var(--primary-soft); }
+.sticker-btn:hover { transform: translateY(-2px); border-color: var(--stamp-ink); }
+.sticker-btn.active { border-style: solid; border-color: var(--stamp-ink); background: var(--stamp-wash); }
 .sticker-btn:first-child { width: auto; font-size: 11px; padding: 0 10px; color: var(--text-light); }
 
 /* 标签输入 */
@@ -1678,8 +1679,7 @@ body {
 }
 
 .brand-logo { flex-shrink: 0; }
-.brand-logo .brand-stop-a { stop-color: var(--primary); }
-.brand-logo .brand-stop-b { stop-color: var(--accent); }
+.brand-logo--interactive { cursor: pointer; }
 
 /* ===== 品牌启动页 ===== */
 .splash {
@@ -1696,7 +1696,6 @@ body {
 }
 
 .splash-logo {
-  animation: splashLogoIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
   filter: drop-shadow(0 12px 28px rgba(60, 55, 45, 0.28));
 }
 
@@ -1706,7 +1705,6 @@ body {
   font-weight: 800;
   letter-spacing: 7px;
   color: var(--text);
-  animation: splashTextIn 0.7s 0.25s both;
 }
 
 .splash-slogan {
@@ -1714,17 +1712,6 @@ body {
   font-size: 13px;
   color: var(--text-light);
   letter-spacing: 2px;
-  animation: splashTextIn 0.7s 0.45s both;
-}
-
-@keyframes splashLogoIn {
-  from { opacity: 0; transform: scale(0.4) rotate(-12deg); }
-  to   { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-
-@keyframes splashTextIn {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* 启动页淡出 */
