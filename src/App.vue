@@ -295,6 +295,12 @@ const dayStamp = () => {
   const d = new Date()
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
 }
+// 取某个时间戳当天的 00:00（本地时区）
+const startOfDay = (ms) => {
+  const d = new Date(ms)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
 const todayPickDate = ref(dayStamp())
 const todayPicks = ref([])
 const dayTick = ref(0)
@@ -345,35 +351,41 @@ const inferModules = (t) => {
 }
 
 // 旧数据迁移：补齐缺失字段，保证老数据也能正常用
-const migrateTask = (t) => ({
-  id: t.id ?? Date.now() + Math.random(),
-  text: String(t.text || ''),
-  mood: MOODS.some(m => m.key === t.mood) ? t.mood : 'easy',
-  moodEmoji: t.moodEmoji || '😌',
-  moodLabel: t.moodLabel || '摸鱼也能做',
-  completed: !!t.completed,
-  createdAt: t.createdAt || Date.now(),
-  completedAt: t.completedAt || null,
-  dueDate: t.dueDate || null,
-  startDate: t.startDate || null,
-  focusSeconds: t.focusSeconds || 0,
-  note: t.note || '',
-  tags: Array.isArray(t.tags) ? t.tags : [],
-  // 旧贴纸 tomato 已换成 cherry（Lucide 底稿），读到旧值自动迁移
-  emoji: t.emoji === 'tomato' ? 'cherry' : (t.emoji || ''),
-  subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
-  repeat: t.repeat || 'none',
-  repeatWeekdays: Array.isArray(t.repeatWeekdays)
-    ? t.repeatWeekdays.filter(d => Number.isInteger(d) && d >= 0 && d <= 6)
-    : [],
-  pomodoroCount: t.pomodoroCount || 0,
-  someday: !!t.someday,
-  // null = 老数据待迁移；数组 = 这个任务自己的模块装配
-  modules: Array.isArray(t.modules) ? t.modules.filter(k => MODULE_KEYS.includes(k)) : null,
-  // 便利贴墙上的位置（null = 还没摆过，进墙时自动铺开）
-  boardX: Number.isFinite(t.boardX) ? t.boardX : null,
-  boardY: Number.isFinite(t.boardY) ? t.boardY : null,
-})
+const migrateTask = (t) => {
+  const repeat = t.repeat && t.repeat !== 'none' ? t.repeat : 'none'
+  // 历史 bug：重复任务被提前勾选到了未来的日期。读到这类数据时退回未完成，
+  // 并把开始日设成它本该出现的那天，避免又挤进今天的列表。
+  const advFuture = repeat !== 'none' && !!t.dueDate && t.dueDate > endOfToday()
+  return {
+    id: t.id ?? Date.now() + Math.random(),
+    text: String(t.text || ''),
+    mood: MOODS.some(m => m.key === t.mood) ? t.mood : 'easy',
+    moodEmoji: t.moodEmoji || '😌',
+    moodLabel: t.moodLabel || '摸鱼也能做',
+    completed: advFuture ? false : !!t.completed,
+    createdAt: t.createdAt || Date.now(),
+    completedAt: advFuture ? null : (t.completedAt || null),
+    dueDate: t.dueDate || null,
+    startDate: t.startDate || (advFuture ? startOfDay(t.dueDate) : null),
+    focusSeconds: t.focusSeconds || 0,
+    note: t.note || '',
+    tags: Array.isArray(t.tags) ? t.tags : [],
+    // 旧贴纸 tomato 已换成 cherry（Lucide 底稿），读到旧值自动迁移
+    emoji: t.emoji === 'tomato' ? 'cherry' : (t.emoji || ''),
+    subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
+    repeat,
+    repeatWeekdays: Array.isArray(t.repeatWeekdays)
+      ? t.repeatWeekdays.filter(d => Number.isInteger(d) && d >= 0 && d <= 6)
+      : [],
+    pomodoroCount: t.pomodoroCount || 0,
+    someday: !!t.someday,
+    // null = 老数据待迁移；数组 = 这个任务自己的模块装配
+    modules: Array.isArray(t.modules) ? t.modules.filter(k => MODULE_KEYS.includes(k)) : null,
+    // 便利贴墙上的位置（null = 还没摆过，进墙时自动铺开）
+    boardX: Number.isFinite(t.boardX) ? t.boardX : null,
+    boardY: Number.isFinite(t.boardY) ? t.boardY : null,
+  }
+}
 
 // ===== localStorage =====
 const loadTasks = () => {
@@ -539,13 +551,15 @@ onUnmounted(() => {
 const moodWeight = (t) => MOODS.find(m => m.key === t.mood)?.weight || 99
 
 // 「计划日期」未到：默认不出现在今天；已完成的任务始终可见
-const endOfToday = () => {
+function endOfToday() {
   const d = new Date()
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999).getTime()
 }
 const isFutureStart = (t) => !!t.startDate && t.startDate > endOfToday() && !t.completed
 
 const activeTasks = computed(() => {
+  // 每分钟跟着 dayTick 重算：跨过 0 点后，下一次重复任务自动出现
+  dayTick.value
   const list = tasks.value.filter(t => !t.completed && !t.someday && !isFutureStart(t))
   if (!settings.value.sortControl) {
     return [...list].sort((a, b) => moodWeight(a) - moodWeight(b))
@@ -1427,6 +1441,9 @@ const createNextRepeat = (task) => {
   copy.completedAt = null
   copy.createdAt = Date.now()
   copy.dueDate = task.dueDate ? next.getTime() : null
+  // 下一次的「开始日」= 它该出现的那天 0 点：
+  // 当天完成的任务不会立刻冒出来，等到第二天 / 下周 / 下月才重新出现在列表
+  copy.startDate = startOfDay(next.getTime())
   copy.focusSeconds = 0
   copy.someday = false
   copy.repeatWeekdays = task.repeatWeekdays || []
@@ -2432,7 +2449,19 @@ const onKeydown = (e) => {
         <div v-if="selectedDateTasks.length" class="cal-day-list">
           <div v-for="t in selectedDateTasks" :key="t.id" class="cal-day-task" :class="{ completed: t.completed }">
             <button class="cal-check" @click="completeTask(t.id)"><LineIcon v-if="t.completed" name="check" :size="12" /></button>
-            <span class="cal-task-text" @click="openDetail(t)">{{ t.text }}</span>
+            <div class="cal-task-main" @click="openDetail(t)">
+              <span class="cal-task-text">{{ t.text }}</span>
+              <div class="cal-task-meta">
+                <span v-if="t.repeat && t.repeat !== 'none'" class="cal-meta-chip">
+                  <LineIcon name="repeat" :size="10" /> {{ repeatLabel(t.repeat, t.repeatWeekdays) }}
+                </span>
+                <span v-if="t.subtasks && t.subtasks.length" class="cal-meta-chip">
+                  {{ t.subtasks.filter(s => s.done).length }}/{{ t.subtasks.length }} 步
+                </span>
+                <span v-if="t.note" class="cal-meta-note">{{ t.note }}</span>
+                <span v-for="tag in (t.tags || [])" :key="tag" class="cal-meta-tag">#{{ tag }}</span>
+              </div>
+            </div>
             <span class="cal-task-mood" :style="{ background: moodColor(t.mood) }"></span>
           </div>
         </div>

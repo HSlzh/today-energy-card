@@ -3168,8 +3168,9 @@ body.board-open #app {
 .cal-day-panel-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
 .cal-close { border: none; background: none; font-size: 18px; color: var(--text-light); cursor: pointer; line-height: 1; }
 .cal-day-list { display: flex; flex-direction: column; gap: 6px; }
-.cal-day-task { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: #fafafa; }
+.cal-day-task { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--surface); }
 .cal-day-task.completed .cal-task-text { text-decoration: line-through; opacity: 0.5; }
+.cal-day-task.completed .cal-task-meta { opacity: 0.55; }
 .cal-check {
   width: 20px; height: 20px;
   border: 2px solid var(--border);
@@ -3180,6 +3181,15 @@ body.board-open #app {
   color: var(--primary-dark);
   flex-shrink: 0;
 }
-.cal-task-text { flex: 1; font-size: 13px; color: var(--text); cursor: pointer; }
-.cal-task-mood { font-size: 11px; padding: 2px 6px; border-radius: 8px; }
+.cal-task-main { flex: 1; min-width: 0; cursor: pointer; }
+.cal-task-text { display: block; font-size: 13px; color: var(--text); }
+.cal-task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 3px; font-size: 11px; color: var(--text-light); }
+.cal-meta-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border: 1px solid var(--border); border-radius: 999px;
+  white-space: nowrap;
+}
+.cal-meta-note { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-meta-tag { color: var(--primary-dark); white-space: nowrap; }
+.cal-task-mood { font-size: 11px; padding: 2px 6px; border-radius: 8px; flex-shrink: 0; }
 .cal-day-empty { text-align: center; color: var(--text-light); font-size: 13px; padding: 12px 0; }
