@@ -213,6 +213,9 @@ const st = {
   mode: 'ground',           // ground | air | seek | drag | guard
   guard: null,              // 守在「搞定了」旁边时的目标点
   guardHopUntil: 0,         // 守按钮时原地弹跳的结束时间
+  guardEl: null,            // 坐着的座位元素（跟着它滚动）
+  seatBaseY: 0,             // 坐下时座位的视口坐标，用来判断滚走了多远
+  seatReleased: false,      // 因滚动站起来后，等滚回原位再坐回去
   liftTimer: 0,             // 被提离地面累计时长
   liftedPose: false,        // 是否处于整图 lifted 姿态
   liftCollar: false,        // 提起时是否抓的上半身（领口/上胸）
@@ -276,6 +279,10 @@ function guardAt(el) {
     lookX: seatX,
     lookY: r.top + r.height / 2,
   }
+  // 记住座位和坐下时的位置：页面滚动时跟着它走一段，滚太远就站起来
+  st.guardEl = el
+  st.seatBaseY = r.top + 4
+  st.seatReleased = false
   if (st.mode !== 'air') {
     st.mode = 'guard'
     st.vx = 0
@@ -286,9 +293,48 @@ function guardAt(el) {
 function releaseGuard() {
   st.guard = null
   st.guardHopUntil = 0
+  st.guardEl = null
+  st.seatReleased = false
   if (st.mode === 'guard') {
     st.mode = 'ground'
     st.vy = 0
+  }
+}
+
+// 页面滚动时：座位跟着走一小段；走得太多（快要挡住/带出屏幕）就站起来落回地面
+const SEAT_FOLLOW_LIMIT = 72
+function syncGuardSeat() {
+  const el = st.guardEl
+  if (!el) return
+  if (!el.isConnected) {
+    releaseGuard()
+    return
+  }
+  const r = el.getBoundingClientRect()
+  const seatY = r.top + 4
+  const seatX = clamp(r.left + r.width / 2, 90, window.innerWidth - 90)
+
+  if (st.mode === 'guard' && st.guard) {
+    const tooFar = Math.abs(seatY - st.seatBaseY) > SEAT_FOLLOW_LIMIT
+    const outOfView = r.bottom < 90 || r.top > window.innerHeight - 20
+    if (tooFar || outOfView) {
+      // 站起来：从座位上轻跳一下，自然落回地面（idle 立绘）
+      st.guard = null
+      st.guardHopUntil = 0
+      st.mode = 'ground'
+      st.vx = 0
+      st.vy = -160
+      st.seatReleased = true
+      return
+    }
+    const kz = k.value * st.z
+    st.guard.x = seatX + (COM.x - SIT.x) * kz
+    st.guard.y = clamp(seatY, 90, window.innerHeight - 10) + (COM.y - SIT.y) * kz
+    st.guard.lookX = seatX
+    st.guard.lookY = r.top + r.height / 2
+  } else if (st.seatReleased && !st.grabbed && st.mode === 'ground') {
+    // 又滚回原位：坐回去（滞回，避免来回抖）
+    if (Math.abs(seatY - st.seatBaseY) < 20 && r.bottom > 120) guardAt(el)
   }
 }
 
@@ -943,6 +989,8 @@ function loop(ts) {
   let dt = (ts - lastTs) / 1000
   lastTs = ts
   if (dt > 0.1) dt = 0.1
+  // 座位元素可能随页面滚动：先同步目标点，再走物理
+  syncGuardSeat()
   acc += dt
   const h = 1 / 120
   let guard = 0
@@ -976,6 +1024,9 @@ function onDown(e) {
   st.dragging = false
   st.userMoved = true
   st.guard = null
+  // 被抱走后不再跟着原座位
+  st.guardEl = null
+  st.seatReleased = false
   st.grab = l
   st.downX = e.clientX
   st.downY = e.clientY
