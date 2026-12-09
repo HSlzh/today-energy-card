@@ -18,6 +18,22 @@ mascot-raw/
 design/
 public/models/
 
+# 临时截图、导出文件与本地脚本（可能包含个人数据，不提交）
+.screenshots/
+spine_export/
+seethrough_output.psd
+seethrough_layers/
+analyze_psd.py
+build_atlas.py
+make_sheet.py
+fix_spine_json.py
+.trae-html-share-packages/
+.trae/.trae/
+xiaoyou-2d.png
+xiaoyou-clean.png
+xiaoyou-new.jpg
+design-concepts.html
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

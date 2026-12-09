@@ -1,10 +1,23 @@
 # 计划通 · 今日能量卡
 
-一个面向大学生的「低压型」任务管理工具：打开只看到当下该做的一件事，做完有小奖励。
+> NCUAIX 团队选拔 · 开放探索题作品
+> 一个面向大学生的「低压型」任务管理工具：打开只看到当下该做的一件事，做完有小奖励。
+>
+> **作品类型**：代码项目（网站） · **提交方式**：GitHub 仓库链接 + 在线体验链接
 
-**在线体验**：https://hslzh.github.io/today-energy-card/
+- **在线体验（如果只看一个地方，请点这里）**：https://hslzh.github.io/today-energy-card/
+- **源码仓库**：https://github.com/HSlzh/today-energy-card
+- **探索过程**：[PROCESS.md](./PROCESS.md)
+- **小幽的角色设定与生图 Prompt**：[character-bible-prompts.md](./public/mascot/character-bible-prompts.md)
 
-## 设计理念
+## 一分钟上手
+
+1. 打开线上链接，等约 2 秒的品牌启动页结束；第一次会进入 6 步引导。
+2. 点底部「+ 加一件事」，输入一句「明天交高数作业」并回车——日期会被自动识别。
+3. 点「搞定了」完成任务，看看庆祝和夸奖；再点右上角齿轮里的「能力中心」，可以按需打开专注计时、番茄钟、统计、云同步。
+4. 切到「列表 / 日历」看全部任务；桌面宽屏还可以点「贴墙」，把任务变成一张张便利贴。
+
+## 它想解决什么问题
 
 传统 Todo 工具太像工作汇报清单，看着就焦虑。这个工具的做法是：
 
@@ -15,13 +28,40 @@
 
 ## 功能
 
-- 单卡片 / 列表双模式，支持情绪、最新、最急、手动排序
-- 任务详情：备注、标签、子任务、贴纸、截止日期
-- 专注计时：记录真实投入，关页/刷新前自动落盘
-- 成就系统：连续天数、累计完成、早晚/周末等趣味徽章
+- 单卡片 / 列表 / 日历 / 贴墙四种视图，支持情绪、最新、最急、手动排序
+- 任务详情：备注、标签、子任务、贴纸、截止日期、重复周期
+- 专注计时与番茄钟：记录真实投入，关页 / 刷新前自动落盘
+- 成就系统：连续天数、累计完成、早晚 / 周末等趣味徽章
 - 统计页：近 12 周完成热力图 + 本周每日专注柱状图
 - 撤销：完成、删除、导入后 5 秒内可撤销
-- 数据备份：导出 JSON，支持合并导入 / 覆盖导入，旧数据自动迁移
+- 数据备份：导出 JSON，支持合并 / 覆盖导入，旧数据自动迁移
+- 可选 WebDAV 云同步：备份到你自己的网盘目录
+
+## 本地运行
+
+需要 Node.js 18+。
+
+```bash
+npm install
+npm run dev      # 本地开发
+npm run build    # 生产构建
+npm run preview  # 预览构建结果
+```
+
+## 仓库结构
+
+- `src/`：源码（`App.vue`、组件、纯函数、样式）
+- `public/`：静态素材（小幽图层 / 姿势、图标、生图 Prompt）
+- 根目录的 `index.html`、`assets/`、`mascot/`：GitHub Pages 实际读取的构建产物
+- `deploy.ps1` / `deploy.cmd`：构建 → 复制产物到仓库根目录 → 提交并推送 → 还原本地开发版 `index.html`
+
+改代码请改 `src/`，不要直接改根目录的构建产物。
+
+## 数据与隐私
+
+- 默认情况下，任务、设置、成就都只存在浏览器 `localStorage`，没有账号、没有后端。
+- 可选的 WebDAV 云同步只做一件事：把你导出的备份 JSON 上传到**你自己填写的 WebDAV 目录**。WebDAV 地址、账号、密码只存本机 `localStorage`，密码做了简单混淆（不是加密），不会写进仓库。
+- 清除浏览器数据会丢记录，重要数据请在设置里「导出备份」。
 
 ## 快捷键
 
@@ -34,42 +74,16 @@
 
 输入框聚焦时快捷键不触发。
 
-## 本地开发
+## 制作过程与 AI 工具
 
-```bash
-npm install
-npm run dev
-npm run build
-```
+这个作品在 AI Agent 的协助下完成，实际用过的 AI 工具：
 
-## 部署
+- **TRAE（Agent）**：选方向、写 Vue 代码、调试、写图片处理脚本、整理文档
+- **TRAE 内置图像生成**：Day 4 生成早期坐姿候选
+- **即梦 AI（Seedream 5.5 / 智能改图）**：生成小幽的站立原图；再以这张原图为参考，批量生成坐姿、被提起、趴睡、偷看、欢呼等姿势
 
-双击 `deploy.cmd`，或执行：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File deploy.ps1
-```
-
-脚本会：构建 → 把 `dist` 的 `index.html`、`assets`、`mascot` 复制到仓库根目录 → 提交并推送 → 还原本地开发版 `index.html`。
-
-GitHub Pages 从仓库根目录读取，线上地址为 `https://<用户名>.github.io/today-energy-card/`。小幽素材使用相对路径，子路径部署也能正常加载。
-
-## 数据与隐私
-
-- 全部数据存在浏览器 localStorage，无后端、不上传
-- 存储键：`today-energy-card-tasks`、`today-energy-card-achievements`、`today-energy-card-settings`
-- 清除浏览器数据会丢记录，重要数据请定期在设置里「导出备份」
-
-## 试用反馈记录（模板）
-
-用法：找 3-5 个同学，**不教操作**，让他们自己用 5 分钟，只观察、只记原话。
-
-| 日期 | 试用者 | 设备 | 让他做的事 | 卡住的地方 / 原话 | 档位 | 处理 |
-| --- | --- | --- | --- | --- | --- | --- |
-|  |  |  |  |  | P0/P1/P2 |  |
-
-分档规则：`P0 坏了`（功能不能用）、`P1 卡手`（能用但不顺）、`P2 想要`（新需求）。没有真实反馈支撑的 P2 先不排期。
+完整的决策、踩坑、前后对比和多段真实 prompt 都在 [PROCESS.md](./PROCESS.md)；小幽的角色圣经与 5 个姿势的完整 prompt 在 [character-bible-prompts.md](./public/mascot/character-bible-prompts.md)。
 
 ## 技术栈
 
-Vue 3 + Vite，原生 CSS，localStorage，GitHub Pages。
+Vue 3 + Vite，原生 CSS，localStorage，GitHub Pages。小幽动效用 Motion for Vue + GSAP，图表用纯 SVG，不引入图表库。

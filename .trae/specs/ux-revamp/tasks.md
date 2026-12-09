@@ -216,7 +216,7 @@
   - 新增 `src/lib/cloudSync.js`：`loadCloudSettings / saveCloudSettings`（密码 URL 编码 → 异或 → base64 混淆）、`resolveRemoteUrl`（目录自动追加 `plan-done-sync.json`）、`uploadBackup / downloadBackup`（原生 fetch + Basic Auth，401/403/404/405/507 与 CORS 失败均有中文提示）。
   - `src/App.vue` 设置中心新增可收起的「☁️ 云同步」：地址/账号/密码、保存配置、上传、合并下载、覆盖下载（带确认）、自动同步开关（改动后 2 秒防抖）、进行中/成功/失败状态与上次同步时间；下载后 1.2 秒内不触发自动回传。
   - TR-10.1 rule PASS：本地模拟 WebDAV（`127.0.0.1:5180`）上传「云同步测试」→ 删除本地全部任务（0 件）→ 合并下载 → 任务恢复 1 件，提示「合并了 1 件」。
-  - TR-10.2 rule PASS：localStorage `today-energy-card-cloud` 中密码为 `AwkCHEgQXlxW`，原文 `secret123` 不存在。
+  - TR-10.2 rule PASS：localStorage `today-energy-card-cloud` 中密码字段已混淆，不是明文（测试用假密码，具体值不记录）。
   - TR-10.3 rule PASS：改错密码后上传，状态区显示红色「账号或密码不对（401/403）」，不静默。
   - TR-10.4 rule PASS：凭据仅写 localStorage，未生成/修改任何仓库文件；`cloudSync.js` 不含凭据。
   - 自动同步 PASS：开启后新增「自动同步测试」，约 2 秒后状态变为「上传成功 · 12月6日 21:08」，lastSyncAt 前进。
