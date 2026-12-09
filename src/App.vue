@@ -1178,7 +1178,7 @@ const checkDueReminders = () => {
         showToast(`📌「${t.text}」${tip}啦，专心搞定它`)
       } else {
         try {
-          new Notification('计划通 · 任务到期', { body: `「${t.text}」${tip}，去搞定它吧`, icon: '/favicon.svg' })
+          new Notification('计划通 · 任务到期', { body: `「${t.text}」${tip}，去搞定它吧`, icon: new URL('favicon.svg', document.baseURI).href })
         } catch {}
       }
       reminded.push(t.id)
@@ -1298,20 +1298,35 @@ const addTask = () => {
   const text = parsed.title.trim()
   if (!text) return
   const mood = MOODS.find(m => m.key === selectedMood.value)
+  const dateHit = parsed.matches.some(m => m.type === 'date')
+  const id = Date.now()
+  const dueDate = settings.value.dueDate && newTaskDue.value
+    ? new Date(newTaskDue.value + 'T23:59:59').getTime()
+    : parsed.dueDate
+  // 输入里点名的日期 / 选过的截止日：直接给这张卡装上截止日模块
+  const showDue = !!(newTaskDue.value || dateHit)
+  const modules = []
+  if (showDue && dueDate) modules.push('deadline')
+  if (parsed.repeat && parsed.repeat !== 'none') modules.push('repeat')
   tasks.value.unshift({
-    id: Date.now(), text,
+    id, text,
     mood: selectedMood.value, moodEmoji: mood.emoji, moodLabel: mood.label,
-    completed: false, createdAt: Date.now(), completedAt: null,
-    dueDate: settings.value.dueDate && newTaskDue.value
-      ? new Date(newTaskDue.value + 'T23:59:59').getTime() : parsed.dueDate,
+    completed: false, createdAt: id, completedAt: null,
+    dueDate,
     startDate: null,
     focusSeconds: 0,
     // 任务级功能化的字段（默认空，向后兼容）
     note: '', tags: [], emoji: '', subtasks: [],
     repeat: parsed.repeat, repeatWeekdays: parsed.repeatWeekdays,
     someday: false,
-    modules: [],   // 新任务从干净的一张卡开始，按需装模块
+    modules,   // 新任务从干净的一张卡开始，按需装模块
   })
+  // 截止日总开关关着时，单独记住这张卡的截止日
+  if (showDue && dueDate && !settings.value.dueDate) {
+    const keep = new Set(settings.value.dueDateKeep || [])
+    keep.add(id)
+    settings.value.dueDateKeep = [...keep]
+  }
   newTaskText.value = ''
   newTaskDue.value = ''
   selectedMood.value = 'easy'
@@ -1445,6 +1460,8 @@ const createNextRepeat = (task) => {
   // 当天完成的任务不会立刻冒出来，等到第二天 / 下周 / 下月才重新出现在列表
   copy.startDate = startOfDay(next.getTime())
   copy.focusSeconds = 0
+  // 番茄数属于这一次，不能带进下一次，否则累计统计会重复
+  copy.pomodoroCount = 0
   copy.someday = false
   copy.repeatWeekdays = task.repeatWeekdays || []
   copy.subtasks = (task.subtasks || []).map(s => ({ ...s, id: Date.now() + Math.random(), done: false }))

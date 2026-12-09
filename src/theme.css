@@ -1162,6 +1162,12 @@
 .heat-scale .lv3 { background: var(--heat-3); }
 .week-bars { color: var(--primary); }
 .trend-bar { background: var(--primary) !important; }
+
+/* 本周小结卡：白天是浅粉纸片，夜间改成深色玻璃，避免整块发白 */
+:root[data-app-theme="night"] .recap-card {
+  background: linear-gradient(135deg, rgba(183, 148, 244, .16), rgba(255, 180, 162, .08));
+  border-color: var(--border);
+}
 .insight-name {
   display: inline-flex;
   align-items: center;

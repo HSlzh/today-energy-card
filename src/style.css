@@ -641,7 +641,7 @@ body {
 /* ===== 数据统计面板 ===== */
 .stats-panel {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
   gap: 6px;
   padding: 12px 10px;
   margin-bottom: 16px;
@@ -1676,6 +1676,7 @@ body {
   font-size: 21px;
   font-weight: 800;
   letter-spacing: 1px;
+  white-space: nowrap;
 }
 
 .brand-logo { flex-shrink: 0; }
@@ -2852,6 +2853,34 @@ body {
     box-shadow: 0 -4px 20px rgba(0,0,0,0.12);
     max-height: 70vh;
     overflow-y: auto;
+  }
+
+  /* 顶部在窄屏拆成两行：品牌 + 齿轮一行，模式切换独占一行。
+     否则品牌名和「卡片/列表/日历」会被压成竖排文字。 */
+  .header-top {
+    flex-wrap: wrap;
+    gap: 6px;
+    row-gap: 10px;
+  }
+  .brand { margin-right: auto; }
+  .header-right { display: contents; }
+  .gear-btn { order: 2; }
+  .mode-switch {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    padding: 4px;
+  }
+  .mode-switch button {
+    flex: 1 1 0;
+    padding: 6px 0;
+    white-space: nowrap;
+  }
+
+  /* 列表 / 日历是信息密集视图，收起小幽，避免她挡住任务行和日期面板 */
+  .view-list .p2-root,
+  .view-calendar .p2-root {
+    display: none;
   }
 }
 

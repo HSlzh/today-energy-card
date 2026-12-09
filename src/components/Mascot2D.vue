@@ -408,7 +408,9 @@ function resetToHome() {
 }
 
 function measure() {
-  const target = Math.min(props.size || 300, window.innerHeight * 0.46)
+  // 手机屏上按可视线高度缩放：太矮的屏幕再小一点，避免脑袋挡住卡片标题
+  const cap = window.innerWidth < 480 ? clamp(window.innerHeight - 600, 180, 240) : 300
+  const target = Math.min(props.size || cap, cap, window.innerHeight * 0.46)
   k.value = target / (CHAR_BOTTOM - CHAR_TOP)
 }
 
